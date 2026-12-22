@@ -1662,8 +1662,7 @@
             } else if (isDaniel) {
                 kpis.innerHTML =
                     `<div class="kpi green span-2"><div class="kpi-label">💰 Bruto do Fechamento</div><div class="kpi-value">${brl(bruto)}</div></div>` +
-                    `<div class="kpi purple"><div class="kpi-label">📱 PIX Daniel</div><div class="kpi-value">${brl(dan + cDan)}</div></div>` +
-                    `<div class="kpi cyan"><div class="kpi-label">🧰 Insumos Loja</div><div class="kpi-value">${brl(cLoja)}</div></div>`;
+                    `<div class="kpi purple span-2"><div class="kpi-label">📱 PIX Daniel</div><div class="kpi-value">${brl(dan + cDan)}</div></div>`;
             } else {
                 kpis.innerHTML =
                     `<div class="kpi green span-2"><div class="kpi-label">💰 Bruto do Fechamento</div><div class="kpi-value">${brl(bruto)}</div></div>` +
@@ -1778,8 +1777,6 @@
                     `<div class="mini-stat-grid">` +
                     `<div class="mini-stat"><small>Faturamento Bruto</small><b style="color:var(--cyan);">${brl(rMes.bruto)}</b></div>` +
                     `<div class="mini-stat"><small>Meu Lucro (Daniel)</small><b style="color:var(--green);">${brl(rMes.dan)}</b></div>` +
-                    `<div class="mini-stat"><small>Taxa Loja</small><b style="color:var(--amber);">${brl(rMes.lj)}</b></div>` +
-                    `<div class="mini-stat"><small>Insumos Loja</small><b style="color:var(--cyan);">${brl(rMes.cLoja)}</b></div>` +
                     `</div>`;
                 equipeEl.innerHTML = '';
             } else {
