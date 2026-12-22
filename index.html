@@ -279,6 +279,73 @@
             justify-content: center;
         }
 
+        .divida-card {
+            background: rgba(0,0,0,0.22);
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--purple);
+            border-radius: 12px;
+            padding: 11px 12px;
+            margin-top: 9px;
+        }
+        .divida-card.ativa { border-left-color: var(--green); }
+        .divida-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+        .divida-status {
+            font-size: 0.64rem;
+            font-weight: 900;
+            padding: 2px 8px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            color: var(--muted);
+            background: rgba(255,255,255,0.05);
+            white-space: nowrap;
+        }
+        .divida-status.ativa {
+            color: var(--green);
+            border-color: rgba(34,245,140,0.45);
+            background: rgba(34,245,140,0.12);
+        }
+        .divida-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 9px;
+        }
+        .btn-mini {
+            background: rgba(255,255,255,0.07);
+            border: 1px solid var(--border);
+            color: var(--text);
+            border-radius: 8px;
+            padding: 6px 9px;
+            font-size: 0.72rem;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        .btn-mini.green {
+            background: rgba(34,245,140,0.14);
+            border-color: rgba(34,245,140,0.45);
+            color: var(--green);
+        }
+        .btn-mini.amber {
+            background: rgba(255,204,0,0.14);
+            border-color: rgba(255,204,0,0.45);
+            color: var(--amber);
+        }
+        .btn-mini.cyan {
+            background: rgba(0,229,255,0.14);
+            border-color: rgba(0,229,255,0.45);
+            color: var(--cyan);
+        }
+        .btn-mini.coral {
+            background: rgba(255,92,108,0.14);
+            border-color: rgba(255,92,108,0.45);
+            color: var(--coral);
+        }
+
         .est-cat-group {
             background: var(--surface);
             border: 1px solid var(--border);
@@ -651,13 +718,15 @@
 
             <div id="tab4" class="tab-pane">
                 <div class="card" style="border-color:rgba(180,108,255,0.45);">
-                    <div class="kpi-label" style="color:var(--purple); margin-bottom:8px;">🤝 Painel de Dívidas (Daniel)</div>
+                    <div class="kpi-label" id="tituloFormDivida" style="color:var(--purple); margin-bottom:8px;">🤝 Painel de Dívidas (Daniel)</div>
+                    <input type="hidden" id="editDividaId">
                     <input type="text" id="dividaNome" placeholder="Descrição">
                     <div class="row-2" style="margin-top:6px;">
-                        <input type="number" id="dividaTotal" placeholder="Valor Total R$">
-                        <input type="number" id="dividaPct" placeholder="% Retida" value="0">
+                        <input type="number" step="0.01" id="dividaTotal" placeholder="Valor / Saldo R$">
+                        <input type="number" step="0.1" id="dividaPct" placeholder="% Retida" value="0">
                     </div>
-                    <button class="btn-primary" onclick="cadastrarDivida()">Salvar Dívida</button>
+                    <button class="btn-primary" id="btnSalvarDivida" onclick="cadastrarDivida()">Salvar Dívida</button>
+                    <button class="btn-secondary" id="btnCancelarDivida" style="display:none;" onclick="cancelarEdicaoDivida()">Cancelar Edição</button>
                     <div id="listaDividas" style="margin-top:12px;"></div>
                 </div>
             </div>
@@ -911,6 +980,10 @@
 
         function valorPuro(v) {
             return (Number(v) || 0).toFixed(2).replace('.', ',');
+        }
+
+        function getPctDivida(d) {
+            return parseFloat(d.pct ?? d.porcentagem ?? d.percentual ?? 0) || 0;
         }
 
         function getHojeISO() {
@@ -1302,8 +1375,9 @@
             mapaValoresAbatidosCaixa = {};
             let divHoje = 0;
             dividasLista.forEach(d => {
-                if (d.ativa && d.pct > 0 && d.saldoRestante > 0) {
-                    const desc = Math.min(d.saldoRestante, leoPix * (d.pct / 100));
+                const pctD = getPctDivida(d);
+                if (d.ativa && pctD > 0 && (parseFloat(d.saldoRestante) || 0) > 0) {
+                    const desc = Math.min(parseFloat(d.saldoRestante) || 0, leoPix * (pctD / 100));
                     leoPix -= desc;
                     mapaValoresAbatidosCaixa[d.id] = desc;
                     divHoje += desc;
@@ -1946,18 +2020,106 @@
         }
 
         function renderDividas() {
-            document.getElementById('listaDividas').innerHTML = dividasLista.map(d =>
-                `<div class="card" style="padding:10px;margin-top:8px;"><b>${d.nome}</b><br><small style="color:var(--muted);">Saldo: ${brl(d.saldoRestante)} • ${d.pct}% • ${d.ativa ? 'ATIVA' : 'PAUSADA'}</small></div>`
-            ).join('');
+            document.getElementById('listaDividas').innerHTML = dividasLista.map(d => {
+                const pct = getPctDivida(d);
+                const saldo = parseFloat(d.saldoRestante) || 0;
+                const ativa = !!d.ativa;
+                return `<div class="divida-card ${ativa ? 'ativa' : ''}">` +
+                    `<div class="divida-head">` +
+                        `<b style="font-size:0.9rem;">${d.nome || 'Sem nome'}</b>` +
+                        `<span class="divida-status ${ativa ? 'ativa' : ''}">${ativa ? '● ATIVA' : 'PAUSADA'}</span>` +
+                    `</div>` +
+                    `<div style="font-size:0.78rem; color:var(--muted); margin-top:4px;">` +
+                        `Saldo: <b style="color:var(--text);">${brl(saldo)}</b> • Retenção: <b style="color:var(--cyan);">${pct}%</b>` +
+                    `</div>` +
+                    `<div class="divida-actions">` +
+                        `<button class="btn-mini ${ativa ? 'amber' : 'green'}" onclick="toggleDividaAtiva('${d.id}', ${!ativa})">${ativa ? '⏸️ Pausar' : '▶️ Ativar'}</button>` +
+                        `<button class="btn-mini cyan" onclick="abaterDividaManual('${d.id}')">💸 Abater</button>` +
+                        `<button class="btn-mini" onclick="editarDivida('${d.id}')">✏️ Editar</button>` +
+                        `<button class="btn-mini coral" onclick="apagarDoc('dividas','${d.id}')">🗑️</button>` +
+                    `</div>` +
+                `</div>`;
+            }).join('');
         }
+
+        function toggleDividaAtiva(id, novoEstado) {
+            db.collection('dividas').doc(id).update({ ativa: novoEstado }).then(() => {
+                mostrarToast(novoEstado ? 'Dívida ativada!' : 'Dívida pausada!');
+            });
+        }
+
+        function abaterDividaManual(id) {
+            const d = dividasLista.find(x => x.id === id);
+            if (!d) return;
+            const entrada = prompt(`Quanto deseja abater de "${d.nome}"?\nSaldo atual: ${brl(d.saldoRestante)}`);
+            if (!entrada) return;
+            const val = parseFloat(String(entrada).replace(',', '.'));
+            if (isNaN(val) || val <= 0) return mostrarToast('Valor inválido!');
+            const novoSaldo = Math.max(0, (parseFloat(d.saldoRestante) || 0) - val);
+            Promise.all([
+                db.collection('dividas').doc(id).update({ saldoRestante: novoSaldo }),
+                db.collection('historico_dividas').add({
+                    idDivida: id,
+                    nomeDivida: d.nome || 'Dívida',
+                    valorPago: val,
+                    tipo: 'Abatimento Manual',
+                    data: firebase.firestore.FieldValue.serverTimestamp(),
+                    dataStr: new Date().toLocaleString('pt-BR')
+                })
+            ]).then(() => mostrarToast(`Abatido ${brl(val)}!`));
+        }
+
+        function editarDivida(id) {
+            const d = dividasLista.find(x => x.id === id);
+            if (!d) return;
+            document.getElementById('editDividaId').value = d.id;
+            document.getElementById('dividaNome').value = d.nome || '';
+            document.getElementById('dividaTotal').value = parseFloat(d.saldoRestante) || 0;
+            document.getElementById('dividaPct').value = getPctDivida(d);
+            document.getElementById('tituloFormDivida').innerText = '✏️ Editando Dívida';
+            document.getElementById('btnSalvarDivida').innerText = 'Atualizar Dívida';
+            document.getElementById('btnCancelarDivida').style.display = 'block';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function cancelarEdicaoDivida() {
+            document.getElementById('editDividaId').value = '';
+            document.getElementById('dividaNome').value = '';
+            document.getElementById('dividaTotal').value = '';
+            document.getElementById('dividaPct').value = '0';
+            document.getElementById('tituloFormDivida').innerText = '🤝 Painel de Dívidas (Daniel)';
+            document.getElementById('btnSalvarDivida').innerText = 'Salvar Dívida';
+            document.getElementById('btnCancelarDivida').style.display = 'none';
+        }
+
         function cadastrarDivida() {
+            const nome = document.getElementById('dividaNome').value.trim();
+            if (!nome) return mostrarToast('Digite a descrição da dívida!');
             const total = parseFloat(document.getElementById('dividaTotal').value) || 0;
-            db.collection('dividas').add({
-                nome: document.getElementById('dividaNome').value.trim(),
-                totalOriginal: total, saldoRestante: total,
-                pct: parseFloat(document.getElementById('dividaPct').value) || 0,
-                ativa: false
-            }).then(() => mostrarToast('Dívida cadastrada!'));
+            const pct = parseFloat(document.getElementById('dividaPct').value) || 0;
+            const editId = document.getElementById('editDividaId').value;
+
+            if (editId) {
+                db.collection('dividas').doc(editId).update({
+                    nome,
+                    saldoRestante: total,
+                    pct
+                }).then(() => {
+                    cancelarEdicaoDivida();
+                    mostrarToast('Dívida atualizada!');
+                });
+            } else {
+                db.collection('dividas').add({
+                    nome,
+                    totalOriginal: total,
+                    saldoRestante: total,
+                    pct,
+                    ativa: false
+                }).then(() => {
+                    cancelarEdicaoDivida();
+                    mostrarToast('Dívida cadastrada!');
+                });
+            }
         }
 
         function salvarConfig() {
