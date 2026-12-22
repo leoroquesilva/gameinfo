@@ -279,6 +279,57 @@
             justify-content: center;
         }
 
+        /* Gavetas de Categorias do Estoque */
+        .est-cat-group {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            margin-bottom: 10px;
+            overflow: hidden;
+        }
+        .est-cat-group.cat-Servico { border-left: 4px solid var(--cyan); }
+        .est-cat-group.cat-Produto { border-left: 4px solid var(--green); }
+        .est-cat-group.cat-Leo3D { border-left: 4px solid var(--purple); }
+        .est-cat-header {
+            width: 100%;
+            background: rgba(255,255,255,0.02);
+            border: none;
+            color: var(--text);
+            padding: 13px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            font-size: 0.86rem;
+            font-weight: 800;
+            text-align: left;
+        }
+        .est-cat-badge {
+            font-size: 0.7rem;
+            font-weight: 800;
+            color: var(--cyan);
+            background: rgba(0,229,255,0.12);
+            border: 1px solid rgba(0,229,255,0.3);
+            padding: 2px 8px;
+            border-radius: 999px;
+            margin-right: 8px;
+        }
+        .est-cat-body {
+            padding: 4px 10px 10px;
+            border-top: 1px solid var(--border);
+        }
+        .est-item-row {
+            background: rgba(0,0,0,0.22);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 11px;
+            padding: 10px 11px;
+            margin-top: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
         label.lbl {
             display: block; font-size: 0.66rem; font-weight: 800;
             color: var(--muted); text-transform: uppercase; margin: 8px 0 3px;
@@ -432,7 +483,7 @@
     </div>
 
     <div class="container">
-        <!-- SPLASH INICIAL (EVITA PISCAR TELA DE LOGIN) -->
+        <!-- SPLASH INICIAL -->
         <div id="screenSplash" class="screen active">
             <div class="splash-box">
                 <div class="logo-row" style="justify-content:center;">
@@ -446,7 +497,7 @@
             </div>
         </div>
 
-        <!-- TELA DE LOGIN (SEM BARRA INFERIOR E SEM FAB) -->
+        <!-- TELA DE LOGIN -->
         <div id="screenLogin" class="screen">
             <div class="login-card">
                 <div class="logo-row" style="justify-content:center; margin-bottom:14px;">
@@ -648,7 +699,6 @@
                 </div>
             </div>
 
-            <!-- FAB E BARRA INFERIOR DENTRO DO SCREENAPP (NUNCA APARECEM NO LOGIN) -->
             <button class="fab" id="fabLancamento" onclick="abrirModalLancamento()">＋ LANÇAMENTO</button>
 
             <div class="bottom-nav">
@@ -817,6 +867,7 @@
         let kpiPressTimer = null, kpiLongPressed = false;
         let mesSelecionadoRelatorio = "";
         let anoSelecionadoGrafico = new Date().getFullYear();
+        let estCatAbertas = { 'Serviço': false, 'Produto': false, 'Leo3D': false };
 
         const FERIADOS_FIXOS_BR_RJ_CF = new Set([
             "01-01", "04-21", "04-23", "05-01", "09-07", "10-12", "11-02", "11-15", "11-20", "12-25"
@@ -1107,17 +1158,7 @@
             const lista = col === 'caixa' ? cAtual : hGeral;
             const item = lista.find(x => x.id === id);
             if (!item) return;
-            if (!confirm(`Confirmar que CAIU?\nValor líquido: ${brl(valorLiq)}`)) return;
-            ultimoCaiuSnapshot = {
-                id, col,
-                statusAnterior: item.status || 'Cartao_1',
-                valorLiquidoAnterior: item.valorLiquidoRecebido || null
-            };
-            db.collection(col).doc(id).update({
-                status: 'Pago',
-                statusAnterior: item.status || 'Cartao_1',
-                valorLiquidoRecebido: valorLiq
-            }).then(() => { mostrarToast(`Caiu ${brl(valorLiq)}!`, id, col); });
+            if (!confirm(`Confirmar que CAIU?\nValor líquido: ${brl(valorLiq)}`)) return; ultimoCaiuSnapshot = { id, col, statusAnterior: item.status \vert{}\vert{} 'Cartao_1', valorLiquidoAnterior: item.valorLiquidoRecebido \vert{}\vert{} null }; db.collection(col).doc(id).update({ status: 'Pago', statusAnterior: item.status \vert{}\vert{} 'Cartao_1', valorLiquidoRecebido: valorLiq }).then(() => { mostrarToast(`Caiu ${brl(valorLiq)}!`, id, col); });
         }
 
         function desfazerCaiu(id, col = 'caixa') {
@@ -1313,7 +1354,7 @@
             document.getElementById('gaugePct').innerText = pct + '%';
             document.getElementById('salarioMesVal').innerText = brl(mesUsuario);
             document.getElementById('valorHojeVal').innerText = brl(hojeUsuario);
-            document.getElementById('metaInfoTxt').innerText = `Meta diária: ${brl(hojeUsuario)} / ${brl(minhaMeta)}`;
+            document.getElementById('metaInfoTxt').innerText = `Meta diária: ${brl(hojeUsuario)} /${brl(minhaMeta)}`;
             desenharDeloreanGauge(pct);
 
             const grid = document.getElementById('gridKpis');
@@ -1348,7 +1389,7 @@
                     : (parseFloat(v.valorLiquidoRecebido ?? v.venda) || 0);
                 const catCls = v.origem === 'Leo' ? 'cat-Leo3D' : (v.tipo === 'Produto' ? 'cat-Produto' : '');
                 const acao = !isPago
-                    ? `<button class="btn-caiu" onclick="marcarComoRecebido('${v.id}', ${liq}, 'caixa')">💰 CAIU!</button>`
+                    ? `<button class="btn-caiu" onclick="marcarComoRecebido('${v.id}',${liq}, 'caixa')">💰 CAIU!</button>`
                     : (v.statusAnterior ? `<button class="btn-desfazer" onclick="desfazerCaiu('${v.id}', 'caixa')">↩️ Desfazer</button>` : '');
                 return `
                     <div class="venda-item ${catCls}">
@@ -1360,7 +1401,7 @@
                                 <button class="icon-btn" onclick="apagarDoc('caixa','${v.id}')">🗑️</button>
                             </div>
                         </div>
-                        <div class="venda-meta">V: <b>${brl(v.valorLiquidoRecebido ?? v.venda)}</b> | ${v.vendedor} | ${st}</div>
+                        <div class="venda-meta">V: <b>${brl(v.valorLiquidoRecebido ?? v.venda)}</b> | ${v.vendedor} \vert{}${st}</div>
                     </div>`;
             }).join('');
         }
@@ -1506,110 +1547,7 @@
             const tot = cart.reduce((s, i) => s + (parseFloat(i.venda) || 0), 0);
             document.getElementById('mTotalCart').innerText = brl(tot);
             document.getElementById('mListaCart').innerHTML = cart.map((i, idx) =>
-                `<div class="cart-item"><span onclick="editarItemCart(${idx})" style="cursor:pointer;">✏️ ${i.nome}</span><span>${brl(i.venda)} <button onclick="cart.splice(${idx},1);renderCart()" style="background:none;border:none;color:var(--coral);">✕</button></span></div>`
-            ).join('');
-        }
-        function salvarLancamento() {
-            if (!cart.length) return mostrarToast('Adicione pelo menos 1 item!');
-            const iso = document.getElementById('mData').value;
-            const [y, mo, d] = iso.split('-').map(Number);
-            const dt = new Date(y, mo - 1, d, 12, 0, 0);
-            const status = document.getElementById('mStatus').value;
-            const totalVenda = cart.reduce((s, i) => s + (parseFloat(i.venda) || 0), 0);
-            const totalCusto = cart.reduce((s, i) => s + (parseFloat(i.custo) || 0), 0);
-            const nomes = cart.map(i => i.nome).join(' + ');
-            const payload = {
-                tipo: cart[cart.length - 1].categoria === 'Leo3D' ? 'Produto' : (cart[cart.length - 1].categoria || 'Serviço'),
-                status,
-                os: document.getElementById('mOs').value.trim(),
-                desc: `${document.getElementById('mDesc').value.trim() || 'Cliente'} (${nomes})`,
-                venda: totalVenda,
-                custo: totalCusto,
-                vendedor: document.getElementById('mVendedor').value,
-                loginAtActive: userN,
-                data: firebase.firestore.Timestamp.fromDate(dt),
-                dataFormatada: dt.toLocaleDateString('pt-BR'),
-                dataISO: iso,
-                dataOriginalISO: iso,
-                dataCompensacao: status.startsWith('Cartao_') || status.startsWith('Misto_') ? calcularProximoDiaUtil(iso) : null,
-                origem: cart.some(i => i.categoria === 'Leo3D') ? 'Leo' : 'Daniel',
-                detalhes: cart,
-                mistoDinheiro: parseFloat(document.getElementById('mMistoDin').value) || 0,
-                mistoCartao: parseFloat(document.getElementById('mMistoCard').value) || 0
-            };
-            if (editVendaId) {
-                db.collection('caixa').doc(editVendaId).update(payload).then(() => { fecharModalLancamento(); mostrarToast('Atualizado!'); });
-            } else {
-                db.collection('caixa').add(payload).then(() => {
-                    cart.forEach(i => { if (i.idRef) db.collection('estoque').doc(i.idRef).update({ qtd: firebase.firestore.FieldValue.increment(-1) }); });
-                    fecharModalLancamento();
-                    mostrarToast('Lançamento salvo!');
-                });
-            }
-        }
-
-        function arquivarCaixa() {
-            if (!confirm('Fechar caixa de hoje e abater dívidas ativas?')) return;
-            const hojeISO = getHojeISO();
-            const hojeBR = new Date().toLocaleDateString('pt-BR');
-            const ops = [];
-            for (const [idDiv, val] of Object.entries(mapaValoresAbatidosCaixa)) {
-                if (val > 0) {
-                    const info = dividasLista.find(d => d.id === idDiv);
-                    ops.push(db.collection('dividas').doc(idDiv).update({ saldoRestante: firebase.firestore.FieldValue.increment(-val) }));
-                    ops.push(db.collection('historico_dividas').add({
-                        idDivida: idDiv, nomeDivida: info?.nome || 'Dívida', valorPago: val,
-                        tipo: 'Fechamento Diário (Automático)', data: firebase.firestore.FieldValue.serverTimestamp(),
-                        dataStr: new Date().toLocaleString('pt-BR')
-                    }));
-                }
-            }
-            Promise.all(ops).then(() => {
-                cAtual.forEach(i => {
-                    if (i.status === 'Pago') {
-                        const { id, ...rest } = i;
-                        const docArquivado = {
-                            ...rest,
-                            dataOriginalISO: i.dataOriginalISO || i.dataISO || hojeISO,
-                            dataFechamento: hojeISO,
-                            dataISO: hojeISO,
-                            dataFormatada: hojeBR
-                        };
-                        db.collection('relatorio').doc(id).set(docArquivado).then(() => db.collection('caixa').doc(id).delete());
-                    }
-                });
-                localStorage.removeItem(getPagosHojeKey());
-                mostrarToast('Caixa arquivado no dia ' + hojeBR + '!');
-            });
-        }
-
-        function conferirDiaProvisorio() {
-            const dIni = document.getElementById('dataInicioFiltro').value;
-            if (!dIni) return mostrarToast('Escolha uma data inicial para conferir!');
-            const vendas = hGeral.filter(i => (i.dataFechamento || i.dataISO || '') === dIni);
-            if (!vendas.length) return mostrarToast('Nenhum fechamento encontrado nessa data.');
-
-            const pctServLeo = parseFloat(configGlobal.sociosServLeo ?? 60) || 60;
-            const pctProdLeo = parseFloat(configGlobal.sociosProdLeo ?? 50) || 50;
-            const taxaLojaServ = parseFloat(configGlobal.lojaServ ?? 0) || 0;
-            const taxaLojaProd = parseFloat(configGlobal.lojaProd ?? 0) || 0;
-            const comLucasServ = parseFloat(configGlobal.lucasServ ?? 30) || 30;
-            const comLucasProd = parseFloat(configGlobal.lucasProd ?? 5) || 5;
-
-            let bruto = 0, leo = 0, dan = 0, lc = 0, lj = 0, cDan = 0, cLoja = 0;
-            vendas.forEach(v => {
-                const r = calcularPartilhaVenda(v, pctServLeo, pctProdLeo, taxaLojaServ, taxaLojaProd, comLucasServ, comLucasProd);
-                bruto += r.totLiq;
-                leo += r.leo;
-                dan += r.dan;
-                lc += r.lc;
-                lj += r.lj;
-                cDan += r.cDan;
-                cLoja += r.cLoja;
-            });
-
-            const [y, m, d] = dIni.split('-');
-            document.getElementById('confTitulo').innerText = `👁️ Conferência — ${d}/${m}/${y}`;
+                `<div class="cart-item"><span onclick="editarItemCart(${idx})" style="cursor:pointer;">✏️ ${i.nome}</span><span>${brl(i.venda)} <button onclick="cart.splice(${idx},1);renderCart()" style="background:none;border:none;color:var(--coral);">✕</button></span></div>` ).join(''); } function salvarLancamento() { if (!cart.length) return mostrarToast('Adicione pelo menos 1 item!'); const iso = document.getElementById('mData').value; const [y, mo, d] = iso.split('-').map(Number); const dt = new Date(y, mo - 1, d, 12, 0, 0); const status = document.getElementById('mStatus').value; const totalVenda = cart.reduce((s, i) => s + (parseFloat(i.venda) \vert{}\vert{} 0), 0); const totalCusto = cart.reduce((s, i) => s + (parseFloat(i.custo) \vert{}\vert{} 0), 0); const nomes = cart.map(i => i.nome).join(' + '); const payload = { tipo: cart[cart.length - 1].categoria === 'Leo3D' ? 'Produto' : (cart[cart.length - 1].categoria \vert{}\vert{} 'Serviço'), status, os: document.getElementById('mOs').value.trim(), desc: `${document.getElementById('mDesc').value.trim() || 'Cliente'} (${nomes})`, venda: totalVenda, custo: totalCusto, vendedor: document.getElementById('mVendedor').value, loginAtActive: userN, data: firebase.firestore.Timestamp.fromDate(dt), dataFormatada: dt.toLocaleDateString('pt-BR'), dataISO: iso, dataOriginalISO: iso, dataCompensacao: status.startsWith('Cartao_') \vert{}\vert{} status.startsWith('Misto_') ? calcularProximoDiaUtil(iso) : null, origem: cart.some(i => i.categoria === 'Leo3D') ? 'Leo' : 'Daniel', detalhes: cart, mistoDinheiro: parseFloat(document.getElementById('mMistoDin').value) \vert{}\vert{} 0, mistoCartao: parseFloat(document.getElementById('mMistoCard').value) \vert{}\vert{} 0 }; if (editVendaId) { db.collection('caixa').doc(editVendaId).update(payload).then(() => { fecharModalLancamento(); mostrarToast('Atualizado!'); }); } else { db.collection('caixa').add(payload).then(() => { cart.forEach(i => { if (i.idRef) db.collection('estoque').doc(i.idRef).update({ qtd: firebase.firestore.FieldValue.increment(-1) }); }); fecharModalLancamento(); mostrarToast('Lançamento salvo!'); }); } }  function arquivarCaixa() { if (!confirm('Fechar caixa de hoje e abater dívidas ativas?')) return; const hojeISO = getHojeISO(); const hojeBR = new Date().toLocaleDateString('pt-BR'); const ops = []; for (const [idDiv, val] of Object.entries(mapaValoresAbatidosCaixa)) { if (val > 0) { const info = dividasLista.find(d => d.id === idDiv); ops.push(db.collection('dividas').doc(idDiv).update({ saldoRestante: firebase.firestore.FieldValue.increment(-val) })); ops.push(db.collection('historico_dividas').add({ idDivida: idDiv, nomeDivida: info?.nome \vert{}\vert{} 'Dívida', valorPago: val, tipo: 'Fechamento Diário (Automático)', data: firebase.firestore.FieldValue.serverTimestamp(), dataStr: new Date().toLocaleString('pt-BR') })); } } Promise.all(ops).then(() => { cAtual.forEach(i => { if (i.status === 'Pago') { const { id, ...rest } = i; const docArquivado = { ...rest, dataOriginalISO: i.dataOriginalISO \vert{}\vert{} i.dataISO \vert{}\vert{} hojeISO, dataFechamento: hojeISO, dataISO: hojeISO, dataFormatada: hojeBR }; db.collection('relatorio').doc(id).set(docArquivado).then(() => db.collection('caixa').doc(id).delete()); } }); localStorage.removeItem(getPagosHojeKey()); mostrarToast('Caixa arquivado no dia ' + hojeBR + '!'); }); }  function conferirDiaProvisorio() { const dIni = document.getElementById('dataInicioFiltro').value; if (!dIni) return mostrarToast('Escolha uma data inicial para conferir!'); const vendas = hGeral.filter(i => (i.dataFechamento \vert{}\vert{} i.dataISO \vert{}\vert{} '') === dIni); if (!vendas.length) return mostrarToast('Nenhum fechamento encontrado nessa data.');  const pctServLeo = parseFloat(configGlobal.sociosServLeo ?? 60) \vert{}\vert{} 60; const pctProdLeo = parseFloat(configGlobal.sociosProdLeo ?? 50) \vert{}\vert{} 50; const taxaLojaServ = parseFloat(configGlobal.lojaServ ?? 0) \vert{}\vert{} 0; const taxaLojaProd = parseFloat(configGlobal.lojaProd ?? 0) \vert{}\vert{} 0; const comLucasServ = parseFloat(configGlobal.lucasServ ?? 30) \vert{}\vert{} 30; const comLucasProd = parseFloat(configGlobal.lucasProd ?? 5) \vert{}\vert{} 5;  let bruto = 0, leo = 0, dan = 0, lc = 0, lj = 0, cDan = 0, cLoja = 0; vendas.forEach(v => { const r = calcularPartilhaVenda(v, pctServLeo, pctProdLeo, taxaLojaServ, taxaLojaProd, comLucasServ, comLucasProd); bruto += r.totLiq; leo += r.leo; dan += r.dan; lc += r.lc; lj += r.lj; cDan += r.cDan; cLoja += r.cLoja; });  const [y, m, d] = dIni.split('-'); document.getElementById('confTitulo').innerText = `👁️ Conferência — ${d}/${m}/${y}`;
             document.getElementById('confQtd').innerText = vendas.length + ' itens';
 
             const kpis = document.getElementById('confKpis');
@@ -1619,288 +1557,4 @@
                 kpis.innerHTML =
                     `<div class="kpi green span-2"><div class="kpi-label">💰 Bruto do Fechamento</div><div class="kpi-value">${brl(bruto)}</div></div>` +
                     `<div class="kpi purple"><div class="kpi-label">📱 PIX Daniel</div><div class="kpi-value">${brl(dan + cDan)}</div></div>` +
-                    `<div class="kpi cyan"><div class="kpi-label">🧰 Insumos Loja</div><div class="kpi-value">${brl(cLoja)}</div></div>`;
-            } else {
-                kpis.innerHTML =
-                    `<div class="kpi green span-2"><div class="kpi-label">💰 Bruto do Fechamento</div><div class="kpi-value">${brl(bruto)}</div></div>` +
-                    `<div class="kpi purple"><div class="kpi-label">📱 PIX Daniel</div><div class="kpi-value">${brl(dan + cDan)}</div></div>` +
-                    `<div class="kpi amber"><div class="kpi-label">Taxa Loja</div><div class="kpi-value">${brl(lj)}</div></div>` +
-                    `<div class="kpi amber"><div class="kpi-label">Léo (Lucro)</div><div class="kpi-value">${brl(leo)}</div></div>` +
-                    `<div class="kpi green"><div class="kpi-label">Daniel (Lucro)</div><div class="kpi-value">${brl(dan)}</div></div>` +
-                    `<div class="kpi"><div class="kpi-label">Japão (Comissão)</div><div class="kpi-value">${brl(lc)}</div></div>` +
-                    `<div class="kpi cyan"><div class="kpi-label">🧰 Insumos Loja</div><div class="kpi-value">${brl(cLoja)}</div></div>`;
-            }
-
-            document.getElementById('confLista').innerHTML = vendas.map(v =>
-                `<div class="venda-item"><div class="venda-top"><div>${v.os ? `<span class="tag-os">OS ${v.os}</span>` : ''}<b>${v.desc}</b></div></div><div class="venda-meta">V: <b>${brl(v.valorLiquidoRecebido ?? v.venda)}</b> | ${v.vendedor || 'LEO'} | ${v.status || 'Pago'}</div></div>`
-            ).join('');
-
-            document.getElementById('modalConferencia').classList.add('open');
-        }
-
-        function fecharModalConferencia() {
-            document.getElementById('modalConferencia').classList.remove('open');
-        }
-
-        function popularAnosGrafico() {
-            const anos = new Set([new Date().getFullYear()]);
-            hGeral.forEach(v => {
-                const iso = v.dataFechamento || v.dataISO || '';
-                const y = parseInt(iso.slice(0, 4), 10);
-                if (y >= 2020 && y <= 2100) anos.add(y);
-            });
-            const ordenados = Array.from(anos).sort((a, b) => b - a);
-            const sel = document.getElementById('anoAnalise');
-            if (!sel) return;
-            sel.innerHTML = ordenados.map(a => `<option value="${a}" ${a === anoSelecionadoGrafico ? 'selected' : ''}>${a}</option>`).join('');
-        }
-
-        function mudarAnoAnalise() {
-            anoSelecionadoGrafico = parseInt(document.getElementById('anoAnalise').value, 10) || new Date().getFullYear();
-            const mesAtualPart = (mesSelecionadoRelatorio || getHojeISO().slice(0, 7)).slice(5, 7);
-            mesSelecionadoRelatorio = `${anoSelecionadoGrafico}-${mesAtualPart}`;
-            document.getElementById('mesRelatorio').value = mesSelecionadoRelatorio;
-            renderAnalise();
-        }
-
-        function selecionarMesRelatorio(mesISO) {
-            mesSelecionadoRelatorio = mesISO;
-            document.getElementById('mesRelatorio').value = mesISO;
-            const y = parseInt(mesISO.slice(0, 4), 10);
-            if (y && y !== anoSelecionadoGrafico) {
-                anoSelecionadoGrafico = y;
-                popularAnosGrafico();
-            }
-            renderAnalise();
-        }
-
-        function aoMudarMesRelatorio() {
-            const val = document.getElementById('mesRelatorio').value;
-            if (!val) return;
-            selecionarMesRelatorio(val);
-        }
-
-        function setAtalhoMes(offset) {
-            selecionarMesRelatorio(getMesOffsetISO(offset));
-        }
-
-        function renderAnalise() {
-            const meses = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
-            const ano = anoSelecionadoGrafico || new Date().getFullYear();
-            if (!mesSelecionadoRelatorio) {
-                mesSelecionadoRelatorio = getHojeISO().slice(0, 7);
-                document.getElementById('mesRelatorio').value = mesSelecionadoRelatorio;
-            }
-
-            const totais = meses.map((nome, idx) => {
-                const pref = `${ano}-${String(idx + 1).padStart(2, '0')}`;
-                const val = hGeral.filter(v => (v.dataFechamento || v.dataISO || '').startsWith(pref)).reduce((s, v) => s + (parseFloat(v.valorLiquidoRecebido ?? v.venda) || 0), 0);
-                return { nome, pref, val };
-            });
-
-            const max = Math.max(1, ...totais.map(x => x.val));
-            const maxM = totais.reduce((a, b) => b.val > a.val ? b : a);
-            const minM = totais.reduce((a, b) => b.val < a.val ? b : a);
-            document.getElementById('mesForteNome').innerText = maxM.nome;
-            document.getElementById('mesForteVal').innerText = brl(maxM.val);
-            document.getElementById('mesFracoNome').innerText = minM.nome;
-            document.getElementById('mesFracoVal').innerText = brl(minM.val);
-
-            document.getElementById('chartMensal').innerHTML = totais.map(m => {
-                const h = Math.max(8, Math.round((m.val / max) * 100));
-                const cls = m.nome === maxM.nome ? 'max' : (m.nome === minM.nome ? 'min' : '');
-                const selCls = m.pref === mesSelecionadoRelatorio ? ' selected' : '';
-                return `<div class="bar-col${selCls}" onclick="selecionarMesRelatorio('${m.pref}')"><div class="bar ${cls}" style="height:${h}%"></div><div class="bar-lbl">${m.nome[0]}</div></div>`;
-            }).join('');
-
-            const mesAtualISO = getMesOffsetISO(0);
-            const mesPassadoISO = getMesOffsetISO(-1);
-            document.getElementById('btnMesAtual').classList.toggle('active', mesSelecionadoRelatorio === mesAtualISO);
-            document.getElementById('btnMesPassado').classList.toggle('active', mesSelecionadoRelatorio === mesPassadoISO);
-
-            const rMes = calcularResumoDoMes(mesSelecionadoRelatorio);
-            const resumoEl = document.getElementById('resumoMesRelatorio');
-            const equipeEl = document.getElementById('listaEquipeMaster');
-
-            if (isLucas) {
-                resumoEl.innerHTML =
-                    `<div class="mini-stat-grid">` +
-                    `<div class="mini-stat" style="grid-column:span 2; border-color:rgba(34,245,140,0.4);"><small>Minha Comissão no Mês</small><b style="color:var(--green); font-size:1.15rem;">${brl(rMes.lc)}</b></div>` +
-                    `<div class="mini-stat" style="grid-column:span 2;"><small>Lançamentos no Mês</small><b>${rMes.qtd} itens</b></div>` +
-                    `</div>`;
-                equipeEl.innerHTML = '';
-            } else if (isDaniel) {
-                resumoEl.innerHTML =
-                    `<div class="mini-stat-grid">` +
-                    `<div class="mini-stat"><small>Faturamento Bruto</small><b style="color:var(--cyan);">${brl(rMes.bruto)}</b></div>` +
-                    `<div class="mini-stat"><small>Meu Lucro (Daniel)</small><b style="color:var(--green);">${brl(rMes.dan)}</b></div>` +
-                    `<div class="mini-stat"><small>Taxa Loja</small><b style="color:var(--amber);">${brl(rMes.lj)}</b></div>` +
-                    `<div class="mini-stat"><small>Insumos Loja</small><b style="color:var(--cyan);">${brl(rMes.cLoja)}</b></div>` +
-                    `</div>`;
-                equipeEl.innerHTML = '';
-            } else {
-                resumoEl.innerHTML =
-                    `<div class="mini-stat-grid">` +
-                    `<div class="mini-stat"><small>Faturamento Bruto</small><b style="color:var(--green);">${brl(rMes.bruto)}</b></div>` +
-                    `<div class="mini-stat"><small>Lançamentos</small><b>${rMes.qtd} itens</b></div>` +
-                    `<div class="mini-stat"><small>Taxa Loja</small><b style="color:var(--amber);">${brl(rMes.lj)}</b></div>` +
-                    `<div class="mini-stat"><small>Insumos Loja</small><b style="color:var(--cyan);">${brl(rMes.cLoja)}</b></div>` +
-                    `</div>`;
-
-                const equipe = [
-                    { nome: 'Léo (Lucro)', val: rMes.leo, cor: 'var(--cyan)' },
-                    { nome: 'Daniel (Lucro)', val: rMes.dan, cor: 'var(--green)' },
-                    { nome: 'Japão (Comissão)', val: rMes.lc, cor: 'var(--purple)' }
-                ];
-                const top = Math.max(1, ...equipe.map(e => e.val));
-                equipeEl.innerHTML = equipe.map(e =>
-                    `<div style="margin-bottom:8px;"><div style="display:flex;justify-content:space-between;font-size:0.78rem;"><span>${e.nome}</span><b>${brl(e.val)}</b></div><div class="team-bar-bg"><div class="team-bar-fill" style="width:${Math.round(e.val/top*100)}%;background:${e.cor};"></div></div></div>`
-                ).join('');
-            }
-        }
-
-        function renderHistorico() {
-            const termo = (document.getElementById('buscaHist').value || '').toLowerCase();
-            const dIni = document.getElementById('dataInicioFiltro').value;
-            const dFim = document.getElementById('dataFimFiltro').value;
-            const list = hGeral.filter(i => {
-                const iso = i.dataFechamento || i.dataISO || '';
-                return (!dIni || iso >= dIni) && (!dFim || iso <= dFim) &&
-                    ((i.desc || '').toLowerCase().includes(termo) || String(i.os || '').includes(termo));
-            });
-            document.getElementById('listaHist').innerHTML = list.slice(0, 40).map(i =>
-                `<div class="venda-item"><div class="venda-top"><div><small>${i.dataFormatada || ''}</small><br><b>${i.desc}</b></div><button class="icon-btn" onclick="apagarDoc('relatorio','${i.id}')">🗑️</button></div><div class="venda-meta">${brl(i.valorLiquidoRecebido ?? i.venda)} • ${i.vendedor || 'LEO'}</div></div>`
-            ).join('');
-        }
-
-        function reabrirDiaCompleto() {
-            const dIni = document.getElementById('dataInicioFiltro').value;
-            if (!dIni) return mostrarToast('Escolha uma data inicial!');
-            const vendas = hGeral.filter(i => (i.dataFechamento || i.dataISO || '') === dIni);
-            if (!vendas.length) return mostrarToast('Nada encontrado nesse dia.');
-            if (!confirm(`⚠️ REABRIR DEFINITIVO?\n\nIsso vai mover ${vendas.length} vendas de ${dIni} de volta para o Caixa Aberto.`)) return;
-            vendas.forEach(v => {
-                const { id, ...rest } = v;
-                db.collection('caixa').add(rest).then(() => db.collection('relatorio').doc(id).delete());
-            });
-            mudarAba(1);
-            mostrarToast('Dia reaberto no Caixa!');
-        }
-
-        function renderEstoque() {
-            const termo = (document.getElementById('buscaEstoque')?.value || '').toLowerCase().trim();
-            const filtrados = pEstoque.filter(p => (p.nome || '').toLowerCase().includes(termo));
-            document.getElementById('listaEstoque').innerHTML = filtrados.map(p =>
-                `<div class="card" style="padding:10px 12px; display:flex; justify-content:space-between; align-items:center; gap:8px;">` +
-                    `<div style="min-width:0;">` +
-                        `<b style="display:block;">${p.nome}</b>` +
-                        `<small style="color:var(--muted);">C: ${brl(p.custo)} | V: ${brl(p.vendaSugerida)} | ${p.donoCusto || 'Loja'}</small>` +
-                        `<div style="display:flex; align-items:center; gap:8px; margin-top:6px;">` +
-                            `<button class="qty-btn" onclick="alterarQtdEstoque('${p.id}', -1)">−</button>` +
-                            `<b style="font-size:0.86rem; min-width:24px; text-align:center; color:${(p.qtd || 0) <= 0 ? 'var(--coral)' : 'var(--green)'};">${p.qtd || 0}</b>` +
-                            `<button class="qty-btn" onclick="alterarQtdEstoque('${p.id}', 1)">+</button>` +
-                        `</div>` +
-                    `</div>` +
-                    `<div style="white-space:nowrap;">` +
-                        `<button class="icon-btn" onclick="editarEstoque('${p.id}')">✏️</button>` +
-                        `<button class="icon-btn" onclick="apagarDoc('estoque','${p.id}')">🗑️</button>` +
-                    `</div>` +
-                `</div>`
-            ).join('');
-        }
-
-        function alterarQtdEstoque(id, delta) {
-            const p = pEstoque.find(x => x.id === id);
-            if (!p) return;
-            const novaQtd = Math.max(0, (parseInt(p.qtd, 10) || 0) + delta);
-            db.collection('estoque').doc(id).update({ qtd: novaQtd });
-        }
-
-        function editarEstoque(id) {
-            const p = pEstoque.find(x => x.id === id);
-            if (!p) return;
-            document.getElementById('editPecaId').value = p.id;
-            document.getElementById('nProd').value = p.nome || '';
-            document.getElementById('cProd').value = p.custo ?? 0;
-            document.getElementById('catDonoCustEstoque').value = p.donoCusto || 'Loja';
-            document.getElementById('vSug').value = p.vendaSugerida ?? 0;
-            document.getElementById('qProd').value = p.qtd ?? 0;
-            document.getElementById('catProd').value = p.categoria || 'Serviço';
-            document.getElementById('tituloFormEstoque').innerText = '✏️ Editando Peça';
-            document.getElementById('btnSalvarEstoque').innerText = 'Atualizar Peça';
-            document.getElementById('btnCancelarEstoque').style.display = 'block';
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-
-        function cancelarEdicaoEstoque() {
-            document.getElementById('editPecaId').value = '';
-            document.getElementById('nProd').value = '';
-            document.getElementById('cProd').value = '';
-            document.getElementById('vSug').value = '';
-            document.getElementById('qProd').value = '1';
-            document.getElementById('catDonoCustEstoque').value = 'Loja';
-            document.getElementById('catProd').value = 'Serviço';
-            document.getElementById('tituloFormEstoque').innerText = '➕ Estoque';
-            document.getElementById('btnSalvarEstoque').innerText = 'Salvar Peça';
-            document.getElementById('btnCancelarEstoque').style.display = 'none';
-        }
-
-        function salvarEstoque() {
-            const nome = document.getElementById('nProd').value.trim();
-            if (!nome) return mostrarToast('Digite o nome da peça!');
-            const payload = {
-                nome,
-                custo: parseFloat(document.getElementById('cProd').value) || 0,
-                donoCusto: document.getElementById('catDonoCustEstoque').value,
-                vendaSugerida: parseFloat(document.getElementById('vSug').value) || 0,
-                qtd: parseInt(document.getElementById('qProd').value, 10) || 0,
-                categoria: document.getElementById('catProd').value
-            };
-            const editId = document.getElementById('editPecaId').value;
-            if (editId) {
-                db.collection('estoque').doc(editId).update(payload).then(() => {
-                    cancelarEdicaoEstoque();
-                    mostrarToast('Peça atualizada!');
-                });
-            } else {
-                db.collection('estoque').add(payload).then(() => {
-                    cancelarEdicaoEstoque();
-                    mostrarToast('Peça salva!');
-                });
-            }
-        }
-
-        function renderDividas() {
-            document.getElementById('listaDividas').innerHTML = dividasLista.map(d =>
-                `<div class="card" style="padding:10px;margin-top:8px;"><b>${d.nome}</b><br><small style="color:var(--muted);">Saldo: ${brl(d.saldoRestante)} • ${d.pct}% • ${d.ativa ? 'ATIVA' : 'PAUSADA'}</small></div>`
-            ).join('');
-        }
-        function cadastrarDivida() {
-            const total = parseFloat(document.getElementById('dividaTotal').value) || 0;
-            db.collection('dividas').add({
-                nome: document.getElementById('dividaNome').value.trim(),
-                totalOriginal: total, saldoRestante: total,
-                pct: parseFloat(document.getElementById('dividaPct').value) || 0,
-                ativa: false
-            }).then(() => mostrarToast('Dívida cadastrada!'));
-        }
-
-        function salvarConfig() {
-            const obj = {
-                lojaServ: parseFloat(document.getElementById('cfgLojaServ').value) || 0,
-                lucasServ: parseFloat(document.getElementById('cfgLucasServ').value) || 30,
-                lucasProd: parseFloat(document.getElementById('cfgLucasProd').value) || 5,
-                sociosServLeo: parseFloat(document.getElementById('cfgSociosServLeo').value) || 60,
-                sociosProdLeo: parseFloat(document.getElementById('cfgSociosProdLeo').value) || 50,
-                feriadosExtra: document.getElementById('cfgFeriadosExtra').value.trim()
-            };
-            for (let f = 1; f <= 12; f++) obj['tx' + f] = parseFloat(document.getElementById('tx' + f).value) || 0;
-            db.collection('config').doc('geral').set(obj, { merge: true }).then(() => mostrarToast('Configurações salvas!'));
-        }
-
-        function apagarDoc(col, id) {
-            if (confirm('Apagar registro?')) db.collection(col).doc(id).delete();
-        }
-    </script>
-</body>
-</html>
+                    `<div class="kpi cyan"><div class="kpi-label">🧰 Insumos
