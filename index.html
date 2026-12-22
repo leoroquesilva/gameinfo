@@ -36,6 +36,7 @@
             margin: 0;
             padding: 0 0 112px 0;
             min-height: 100vh;
+            overscroll-behavior-y: contain;
         }
 
         .container {
@@ -55,6 +56,27 @@
             padding: 22px 18px;
             text-align: center;
         }
+
+        /* Indicador Pull-to-Refresh */
+        #ptrIndicator {
+            position: fixed;
+            top: -48px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #0c1729;
+            border: 1px solid rgba(0,229,255,0.55);
+            color: var(--cyan);
+            font-size: 0.74rem;
+            font-weight: 800;
+            padding: 7px 14px;
+            border-radius: 999px;
+            z-index: 250;
+            transition: top 0.15s ease;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.55);
+            white-space: nowrap;
+            pointer-events: none;
+        }
+        #ptrIndicator.show { top: 14px; }
 
         .topbar {
             display: flex;
@@ -93,6 +115,13 @@
             filter: drop-shadow(0 0 8px rgba(0,229,255,0.7)); flex-shrink: 0;
         }
         .top-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+        .top-btns { display: flex; align-items: center; gap: 6px; }
+        .btn-refresh {
+            background: rgba(0,229,255,0.14);
+            border: 1px solid rgba(0,229,255,0.45);
+            color: var(--cyan); font-size: 0.72rem; font-weight: 800;
+            padding: 4px 8px; border-radius: 999px; cursor: pointer;
+        }
         .btn-sair {
             background: rgba(255,92,108,0.14);
             border: 1px solid rgba(255,92,108,0.45);
@@ -336,6 +365,7 @@
     </style>
 </head>
 <body>
+    <div id="ptrIndicator">⬇️ Solte para atualizar</div>
     <div id="toast" class="toast">
         <span id="toastMsg"></span>
         <button id="toastUndoBtn" style="display:none;" onclick="desfazerUltimoCaiu()">↩️ Desfazer</button>
@@ -377,7 +407,10 @@
                     </div>
                 </div>
                 <div class="top-actions">
-                    <button class="btn-sair" onclick="auth.signOut()">SAIR</button>
+                    <div class="top-btns">
+                        <button class="btn-refresh" onclick="atualizarApp()" title="Atualizar página">🔄</button>
+                        <button class="btn-sair" onclick="auth.signOut()">SAIR</button>
+                    </div>
                     <span class="status-sync" id="syncStatus">● Firebase Online</span>
                 </div>
             </div>
@@ -691,6 +724,48 @@
             "01-01", "04-21", "04-23", "05-01", "09-07", "10-12", "11-02", "11-15", "11-20", "12-25"
         ]);
 
+        function atualizarApp() {
+            mostrarToast('🔄 Atualizando...');
+            setTimeout(() => location.reload(), 200);
+        }
+
+        // Pull-to-refresh (puxar para baixo no topo da tela)
+        (function iniciarPullToRefresh() {
+            let startY = 0, pulling = false, ready = false;
+            const ind = document.getElementById('ptrIndicator');
+
+            window.addEventListener('touchstart', e => {
+                if (window.scrollY <= 0 && !document.querySelector('.modal-backdrop.open')) {
+                    startY = e.touches[0].clientY;
+                    pulling = true;
+                    ready = false;
+                }
+            }, { passive: true });
+
+            window.addEventListener('touchmove', e => {
+                if (!pulling) return;
+                const diff = e.touches[0].clientY - startY;
+                if (diff > 75) {
+                    ready = true;
+                    ind.classList.add('show');
+                } else {
+                    ready = false;
+                    ind.classList.remove('show');
+                }
+            }, { passive: true });
+
+            window.addEventListener('touchend', () => {
+                if (pulling && ready) {
+                    ind.innerText = '🔄 Atualizando...';
+                    setTimeout(() => location.reload(), 180);
+                } else {
+                    ind.classList.remove('show');
+                }
+                pulling = false;
+                ready = false;
+            });
+        })();
+
         function brl(v) {
             return 'R$ ' + (Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         }
@@ -833,6 +908,7 @@
                         }
                     }
                     renderTudo();
+                    renderAnalise();
                 }
             });
 
@@ -841,6 +917,7 @@
                 s.forEach(d => dividasLista.push({ id: d.id, ...d.data() }));
                 renderDividas();
                 renderTudo();
+                renderAnalise();
             });
 
             db.collection("caixa").orderBy("data", "desc").onSnapshot(s => {
@@ -851,6 +928,7 @@
                 });
                 processarCompensacaoAutomatica();
                 renderTudo();
+                renderAnalise();
             });
 
             db.collection("relatorio").orderBy("data", "desc").onSnapshot(s => {
@@ -1013,7 +1091,9 @@
             const comLucasServ = parseFloat(configGlobal.lucasServ ?? 30) || 30;
             const comLucasProd = parseFloat(configGlobal.lucasProd ?? 5) || 5;
 
+            const idsCaixa = new Set();
             cAtual.forEach(v => {
+                idsCaixa.add(v.id);
                 const r = calcularPartilhaVenda(v, pctServLeo, pctProdLeo, taxaLojaServ, taxaLojaProd, comLucasServ, comLucasProd);
                 if (r.totLiq <= 0) return;
 
@@ -1044,6 +1124,7 @@
             let mesLeo = 0, mesDan = 0, mesLc = 0;
 
             hGeral.forEach(v => {
+                if (idsCaixa.has(v.id)) return;
                 const iso = v.dataFechamento || v.dataISO || '';
                 if (!iso.startsWith(mesPrefix)) return;
                 const r = calcularPartilhaVenda(v, pctServLeo, pctProdLeo, taxaLojaServ, taxaLojaProd, comLucasServ, comLucasProd);
