@@ -463,4 +463,1522 @@
             border-radius: 10px;
             padding: 8px 10px;
         }
-        .mini-stat small { display: block; font-size: 0.62rem; color: var(--muted); font-weight: 800; text
+        .mini-stat small { display: block; font-size: 0.62rem; color: var(--muted); font-weight: 800; text-transform: uppercase; }
+        .mini-stat b { display: block; font-size: 0.96rem; margin-top: 2px; }
+    </style>
+</head>
+<body>
+    <div id="ptrIndicator">⬇️ Solte para atualizar</div>
+    <div id="toast" class="toast">
+        <span id="toastMsg"></span>
+        <button id="toastUndoBtn" style="display:none;" onclick="desfazerUltimoCaiu()">↩️ Desfazer</button>
+    </div>
+
+    <div class="container">
+        <!-- SPLASH INICIAL -->
+        <div id="screenSplash" class="screen active">
+            <div class="splash-box">
+                <div class="logo-row" style="justify-content:center;">
+                    <h1 class="logo-gameinfo">GAME INFO</h1>
+                    <svg class="gamepad-outline-cyan" viewBox="0 0 24 24">
+                        <rect x="2" y="6" width="20" height="12" rx="5"></rect>
+                        <path d="M8 10v4M6 12h4M15.5 11h.01M18 13h.01"></path>
+                    </svg>
+                </div>
+                <span style="font-size:0.75rem; color:var(--muted); font-weight:700;">Carregando sistema...</span>
+            </div>
+        </div>
+
+        <!-- TELA DE LOGIN -->
+        <div id="screenLogin" class="screen">
+            <div class="login-card">
+                <div class="logo-row" style="justify-content:center; margin-bottom:14px;">
+                    <h1 class="logo-gameinfo">GAME INFO</h1>
+                    <svg class="gamepad-outline-cyan" viewBox="0 0 24 24">
+                        <rect x="2" y="6" width="20" height="12" rx="5"></rect>
+                        <path d="M8 10v4M6 12h4M15.5 11h.01M18 13h.01"></path>
+                    </svg>
+                </div>
+                <input type="email" id="emailLogin" placeholder="E-mail" style="margin-bottom:8px;">
+                <input type="password" id="passLogin" placeholder="Senha">
+                <button class="btn-primary" onclick="loginFirebase()">Entrar</button>
+                <div id="loginErro" style="color:var(--coral); font-size:0.78rem; margin-top:8px;"></div>
+            </div>
+        </div>
+
+        <!-- APP LOGADO -->
+        <div id="screenApp" class="screen">
+            <div class="topbar">
+                <div>
+                    <div class="hello-row">
+                        <span>Olá, <b id="uAtivo">-</b></span>
+                        <svg class="gamepad-outline-gold" viewBox="0 0 24 24">
+                            <rect x="2" y="6" width="20" height="12" rx="5"></rect>
+                            <path d="M8 10v4M6 12h4M15.5 11h.01M18 13h.01"></path>
+                        </svg>
+                    </div>
+                    <div class="logo-row">
+                        <h1 class="logo-gameinfo">GAME INFO</h1>
+                        <svg class="gamepad-outline-cyan" viewBox="0 0 24 24">
+                            <rect x="2" y="6" width="20" height="12" rx="5"></rect>
+                            <path d="M8 10v4M6 12h4M15.5 11h.01M18 13h.01"></path>
+                        </svg>
+                    </div>
+                </div>
+                <div class="top-actions">
+                    <div class="top-btns">
+                        <button class="btn-refresh" onclick="atualizarApp()" title="Atualizar página">🔄</button>
+                        <button class="btn-sair" onclick="auth.signOut()">SAIR</button>
+                    </div>
+                    <span class="status-sync" id="syncStatus">● Firebase Online</span>
+                </div>
+            </div>
+
+            <div class="rgb-wrapper">
+                <div class="gauge-card">
+                    <div class="gauge-top">
+                        <span class="gauge-title">Salário até hoje (Mês Atual)</span>
+                        <button class="btn-meta" onclick="abrirModalMeta()">✏️ Minha meta</button>
+                    </div>
+                    <div class="gauge-body">
+                        <div class="gauge-stage">
+                            <canvas id="deloreanCanvas" width="172" height="172"></canvas>
+                            <div class="gauge-center">
+                                <div class="gauge-pct" id="gaugePct">0%</div>
+                                <div class="gauge-sub">META</div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="val-main" id="salarioMesVal">R$ 0,00</div>
+                            <div class="pill-hoje"><span>Hoje:</span><span id="valorHojeVal">R$ 0,00</span></div>
+                            <div class="meta-linha" id="metaInfoTxt">Meta diária: R$ 600,00</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab1" class="tab-pane active">
+                <div class="grid-2" id="gridKpis"></div>
+                <button class="btn-primary" style="margin-top:0; margin-bottom:12px;" onclick="abrirModalLancamento()">＋ NOVO LANÇAMENTO</button>
+                <div class="section-title">
+                    <span>Lançamentos do Caixa</span>
+                    <span id="qtdCaixa" style="color:var(--cyan);">0</span>
+                </div>
+                <div id="listaCaixa"></div>
+                <button class="btn-primary" id="btnArquivar" style="display:none;" onclick="arquivarCaixa()">PIX FEITO ✅ (Arquivar Caixa e Abater Dívidas)</button>
+            </div>
+
+            <div id="tab2" class="tab-pane">
+                <div class="grid-2">
+                    <div class="kpi green">
+                        <div class="kpi-label">📈 Mês Mais Forte</div>
+                        <div class="kpi-value" id="mesForteNome">-</div>
+                        <div class="kpi-sub" id="mesForteVal">R$ 0,00</div>
+                    </div>
+                    <div class="kpi coral">
+                        <div class="kpi-label">📉 Mês Mais Fraco</div>
+                        <div class="kpi-value" id="mesFracoNome">-</div>
+                        <div class="kpi-sub" id="mesFracoVal">R$ 0,00</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                        <div>
+                            <div class="kpi-label" style="padding-right:0;">Faturamento Mensal</div>
+                            <div style="font-size:0.64rem; color:var(--muted);">Toque em um mês para ver o relatório</div>
+                        </div>
+                        <select id="anoAnalise" onchange="mudarAnoAnalise()" style="width:auto; padding:5px 9px; font-size:0.78rem; font-weight:800;"></select>
+                    </div>
+                    <div class="chart-wrap" id="chartMensal"></div>
+                </div>
+
+                <div class="card" style="border-color:rgba(180,108,255,0.45);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+                        <div class="kpi-label" style="color:var(--purple); padding-right:0;">📅 Relatório Mensal</div>
+                        <div style="display:flex; gap:6px;">
+                            <button class="pill-btn" id="btnMesAtual" onclick="setAtalhoMes(0)">Atual</button>
+                            <button class="pill-btn" id="btnMesPassado" onclick="setAtalhoMes(-1)">Passado</button>
+                        </div>
+                    </div>
+                    <input type="month" id="mesRelatorio" onchange="aoMudarMesRelatorio()" style="margin-bottom:8px;">
+                    <div id="resumoMesRelatorio"></div>
+                    <div id="listaEquipeMaster"></div>
+                </div>
+
+                <div class="card">
+                    <div class="row-2">
+                        <input type="date" id="dataInicioFiltro" onchange="renderHistorico()">
+                        <input type="date" id="dataFimFiltro" onchange="renderHistorico()">
+                    </div>
+                    <input type="text" id="buscaHist" placeholder="🔍 Filtrar O.S. ou cliente..." onkeyup="renderHistorico()" style="margin-top:8px;">
+                    <div class="row-2" style="margin-top:8px;">
+                        <button class="btn-provisorio" onclick="conferirDiaProvisorio()">👁️ Conferir (Provisório)</button>
+                        <button class="btn-definitivo" onclick="reabrirDiaCompleto()">🔄 Reabrir Definitivo</button>
+                    </div>
+                    <div id="listaHist" style="margin-top:10px;"></div>
+                </div>
+            </div>
+
+            <div id="tab3" class="tab-pane">
+                <div class="card">
+                    <div class="kpi-label" id="tituloFormEstoque" style="color:var(--cyan);">➕ Estoque</div>
+                    <input type="hidden" id="editPecaId">
+                    <input type="text" id="nProd" placeholder="Peça / Jogo" style="margin-top:8px;">
+                    <div class="row-2" style="margin-top:6px;">
+                        <input type="number" step="0.01" id="cProd" placeholder="Custo">
+                        <select id="catDonoCustEstoque">
+                            <option value="Loja">Loja</option>
+                            <option value="Daniel">Daniel</option>
+                            <option value="Leo">Léo</option>
+                        </select>
+                    </div>
+                    <div class="row-2" style="margin-top:6px;">
+                        <input type="number" step="0.01" id="vSug" placeholder="Venda Sugerida">
+                        <input type="number" id="qProd" placeholder="Qtd" value="1">
+                    </div>
+                    <select id="catProd" style="margin-top:6px;">
+                        <option value="Serviço">🔧 Uso em Serviço</option>
+                        <option value="Produto">📦 Venda Direta</option>
+                        <option value="Leo3D">🎨 3D Léo</option>
+                    </select>
+                    <button class="btn-primary" id="btnSalvarEstoque" onclick="salvarEstoque()">Salvar Peça</button>
+                    <button class="btn-secondary" id="btnCancelarEstoque" style="display:none;" onclick="cancelarEdicaoEstoque()">Cancelar Edição</button>
+                </div>
+                <input type="text" id="buscaEstoque" placeholder="🔍 Buscar peça no estoque..." onkeyup="renderEstoque()" style="margin-bottom:10px;">
+                <div id="listaEstoque"></div>
+            </div>
+
+            <div id="tab4" class="tab-pane">
+                <div class="card" style="border-color:rgba(180,108,255,0.45);">
+                    <div class="kpi-label" style="color:var(--purple); margin-bottom:8px;">🤝 Painel de Dívidas (Daniel)</div>
+                    <input type="text" id="dividaNome" placeholder="Descrição">
+                    <div class="row-2" style="margin-top:6px;">
+                        <input type="number" id="dividaTotal" placeholder="Valor Total R$">
+                        <input type="number" id="dividaPct" placeholder="% Retida" value="0">
+                    </div>
+                    <button class="btn-primary" onclick="cadastrarDivida()">Salvar Dívida</button>
+                    <div id="listaDividas" style="margin-top:12px;"></div>
+                </div>
+            </div>
+
+            <div id="tab5" class="tab-pane">
+                <div class="card">
+                    <div class="kpi-label" style="color:var(--cyan);">⚙️ Taxas e Regras</div>
+                    <label class="lbl">Loja % Serv</label><input type="number" id="cfgLojaServ">
+                    <label class="lbl">Lucas % Serv</label><input type="number" id="cfgLucasServ">
+                    <label class="lbl">Lucas % Prod</label><input type="number" id="cfgLucasProd">
+                    <div class="row-2" style="margin-top:6px;">
+                        <div><label class="lbl">Léo % Serv</label><input type="number" id="cfgSociosServLeo"></div>
+                        <div><label class="lbl">Léo % Prod</label><input type="number" id="cfgSociosProdLeo"></div>
+                    </div>
+                    <label class="lbl">Feriados Cabo Frio / Extras (AAAA-MM-DD, separados por vírgula)</label>
+                    <input type="text" id="cfgFeriadosExtra" placeholder="2026-12-25, 2027-01-01">
+                    <div class="row-2" style="margin-top:6px;">
+                        <div><small>1x/Déb</small><input type="number" step="0.01" id="tx1" value="1.99"></div>
+                        <div><small>2x</small><input type="number" step="0.01" id="tx2" value="3.49"></div>
+                        <div><small>3x</small><input type="number" step="0.01" id="tx3" value="4.19"></div>
+                        <div><small>4x</small><input type="number" step="0.01" id="tx4" value="4.89"></div>
+                        <div><small>5x</small><input type="number" step="0.01" id="tx5" value="5.59"></div>
+                        <div><small>6x</small><input type="number" step="0.01" id="tx6" value="6.29"></div>
+                        <div><small>7x</small><input type="number" step="0.01" id="tx7" value="6.99"></div>
+                        <div><small>8x</small><input type="number" step="0.01" id="tx8" value="7.69"></div>
+                        <div><small>9x</small><input type="number" step="0.01" id="tx9" value="8.39"></div>
+                        <div><small>10x</small><input type="number" step="0.01" id="tx10" value="9.09"></div>
+                        <div><small>11x</small><input type="number" step="0.01" id="tx11" value="9.79"></div>
+                        <div><small>12x</small><input type="number" step="0.01" id="tx12" value="10.49"></div>
+                    </div>
+                    <button class="btn-primary" onclick="salvarConfig()">Salvar Configurações</button>
+                </div>
+            </div>
+
+            <div class="bottom-nav">
+                <button class="nav-btn active" id="nav1" onclick="mudarAba(1)">
+                    <svg class="nav-ico" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M9 3h6l-1.2 3h-3.6L9 3zm-3.5 12.5C5.5 11.4 8.2 8 12 8s6.5 3.4 6.5 7.5c0 3.1-2.2 5.5-6.5 5.5s-6.5-2.4-6.5-5.5zm6.5-4.3c-.6 0-1 .4-1 1v.5c-.9.2-1.5.9-1.5 1.8 0 1 .7 1.6 2 1.9.8.2 1.1.4 1.1.8 0 .4-.4.7-1 .7-.6 0-1.1-.2-1.5-.5l-.7 1.1c.5.4 1.1.6 1.7.7v.6c0 .5.4.9.9.9s.9-.4.9-.9v-.6c1-.2 1.7-.9 1.7-1.9 0-1-.7-1.6-2-1.9-.8-.2-1.1-.4-1.1-.7 0-.4.3-.6.9-.6.5 0 .9.2 1.3.4l.6-1.1c-.4-.3-.9-.5-1.5-.6v-.5c0-.6-.4-1-.9-1z"/>
+                    </svg>
+                    <span>CAIXA</span>
+                </button>
+                <button class="nav-btn" id="nav2" onclick="mudarAba(2)">
+                    <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 20h18"/>
+                        <rect x="5" y="13" width="3" height="7" rx="1" fill="currentColor" stroke="none"/>
+                        <rect x="10.5" y="9" width="3" height="11" rx="1" fill="currentColor" stroke="none"/>
+                        <rect x="16" y="5" width="3" height="15" rx="1" fill="currentColor" stroke="none"/>
+                        <path d="M4 11l5-4 4 2 6-5"/>
+                    </svg>
+                    <span>ANÁLISE</span>
+                </button>
+                <button class="nav-btn" id="nav3" onclick="mudarAba(3)">
+                    <svg class="nav-ico" viewBox="0 0 24 24" fill="#d49b54">
+                        <path d="M12 2L3 6.5v11L12 22l9-4.5v-11L12 2zm0 2.2l6.6 3.3L12 10.8 5.4 7.5 12 4.2zM5 9.4l6 3v7.2l-6-3V9.4zm8 10.2v-7.2l6-3v7.2l-6 3z"/>
+                    </svg>
+                    <span>ESTOQUE</span>
+                </button>
+                <button class="nav-btn" id="nav4" onclick="mudarAba(4)">
+                    <svg class="nav-ico" viewBox="0 0 24 24" fill="#f0b44c">
+                        <path d="M11 6.5L8.6 8.9c-.8.8-.8 2 0 2.8.6.6 1.5.7 2.2.3l2.7-1.6 3.9 3.9c.6.6.6 1.5 0 2.1-.6.6-1.5.6-2.1 0l-1.8-1.8-.9.9 1.4 1.4c.5.5.5 1.4 0 1.9-.5.5-1.4.5-1.9 0l-1.4-1.4-.9.9 1 1c.5.5.5 1.3 0 1.8-.5.5-1.3.5-1.8 0L4.2 15.3c-1.1-1.1-1.6-2.7-1.2-4.3l1.1-4.2L8.4 5c1-.4 2.1-.2 2.9.5l.7.6.7-.6c.8-.7 1.9-.9 2.9-.5l4.3 1.8 1.1 4.2c.4 1.5 0 3.1-1.1 4.2l-1.2 1.2-4.8-4.8-3.4 2c-1.2.7-2.8.5-3.8-.5-1.4-1.4-1.4-3.6 0-5L11 6.5z"/>
+                    </svg>
+                    <span>DÍVIDAS</span>
+                </button>
+                <button class="nav-btn" id="nav5" onclick="mudarAba(5)">
+                    <svg class="nav-ico" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M19.4 13a7.8 7.8 0 000-2l2-1.5-2-3.5-2.3 1a7.4 7.4 0 00-1.7-1L15 3h-6l-.4 3a7.4 7.4 0 00-1.7 1l-2.3-1-2 3.5 2 1.5a7.8 7.8 0 000 2l-2 1.5 2 3.5 2.3-1a7.4 7.4 0 001.7 1L9 21h6l.4-3a7.4 7.4 0 001.7-1l2.3 1 2-3.5-2-1.5zM12 15.5A3.5 3.5 0 1112 8.5a3.5 3.5 0 010 7z"/>
+                    </svg>
+                    <span>CONFIG</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL LANÇAMENTO -->
+    <div id="modalLancamento" class="modal-backdrop">
+        <div class="sheet">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <b id="modalTitulo" style="color:var(--cyan);">➕ Novo Lançamento</b>
+                <button class="icon-btn" onclick="fecharModalLancamento()">✕</button>
+            </div>
+            <div class="row-2">
+                <div><label class="lbl">Data</label><input type="date" id="mData"></div>
+                <div><label class="lbl">Nº O.S.</label><input type="text" id="mOs"></div>
+            </div>
+            <label class="lbl">Cliente / Aparelho</label><input type="text" id="mDesc">
+            <label class="lbl">Categoria</label>
+            <select id="mCat" onchange="popularItensModal()">
+                <option value="Serviço">🔧 Serviço</option>
+                <option value="Produto">📦 Produto</option>
+                <option value="Leo3D">🎨 3D Léo</option>
+            </select>
+            <label class="lbl">Item</label>
+            <select id="mSelectItem" onchange="aoSelecionarItemModal()"></select>
+            <input type="text" id="mNomeAvulso" placeholder="Nome manual..." style="display:none; margin-top:6px;">
+            <div class="row-2">
+                <div><label class="lbl">Custo R$</label><input type="number" step="0.01" id="mCusto"></div>
+                <div>
+                    <label class="lbl">Custo de quem</label>
+                    <select id="mDonoCusto">
+                        <option value="Loja">Loja</option>
+                        <option value="Daniel">Daniel</option>
+                        <option value="Leo">Léo</option>
+                    </select>
+                </div>
+            </div>
+            <label class="lbl">Venda R$</label><input type="number" step="0.01" id="mVenda">
+            <button class="btn-secondary" id="btnAddCart" onclick="addItemCart()">➕ Adicionar ao Lançamento</button>
+            <div class="cart-box">
+                <div style="display:flex; justify-content:space-between; font-size:0.74rem;">
+                    <span>ITENS</span><b id="mTotalCart" style="color:var(--green);">R$ 0,00</b>
+                </div>
+                <div id="mListaCart"></div>
+            </div>
+            <div class="row-2">
+                <div>
+                    <label class="lbl">Pagamento</label>
+                    <select id="mStatus" onchange="toggleMistoModal()">
+                        <option value="Pago">✅ PIX / Dinheiro</option>
+                        <option value="Cartao_1">💳 Cartão 1x</option>
+                        <option value="Cartao_2">💳 Cartão 2x</option>
+                        <option value="Cartao_3">💳 Cartão 3x</option>
+                        <option value="Cartao_4">💳 Cartão 4x</option>
+                        <option value="Cartao_5">💳 Cartão 5x</option>
+                        <option value="Cartao_6">💳 Cartão 6x</option>
+                        <option value="Misto_1">🔀 Misto</option>
+                        <option value="Em Aberto">⏳ Em Aberto</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="lbl">Vendedor</label>
+                    <select id="mVendedor">
+                        <option value="LEO">LÉO</option>
+                        <option value="DANIEL">DANIEL</option>
+                        <option value="LUCAS">LUCAS</option>
+                    </select>
+                </div>
+            </div>
+            <div id="mistoBox" style="display:none; margin-top:8px;" class="row-2">
+                <input type="number" step="0.01" id="mMistoDin" placeholder="PIX / Dinheiro R$">
+                <input type="number" step="0.01" id="mMistoCard" placeholder="Cartão R$">
+            </div>
+            <button class="btn-primary" onclick="salvarLancamento()">Salvar Lançamento</button>
+        </div>
+    </div>
+
+    <!-- MODAL META INDIVIDUAL -->
+    <div id="modalMeta" class="modal-backdrop">
+        <div class="sheet">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <b style="color:var(--cyan);">🎯 Minha Meta Diária (R$)</b>
+                <button class="icon-btn" onclick="fecharModalMeta()">✕</button>
+            </div>
+            <input type="number" step="10" id="inputMinhaMeta" value="600">
+            <button class="btn-primary" onclick="salvarMinhaMeta()">Salvar Minha Meta</button>
+        </div>
+    </div>
+
+    <!-- MODAL CONFERÊNCIA PROVISÓRIA -->
+    <div id="modalConferencia" class="modal-backdrop">
+        <div class="sheet">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <b id="confTitulo" style="color:var(--cyan);">👁️ Conferência Provisória</b>
+                <button class="icon-btn" onclick="fecharModalConferencia()">✕</button>
+            </div>
+            <div style="font-size:0.72rem; color:var(--muted); margin-bottom:10px;">
+                Modo somente leitura — não altera o Firebase e não mexe nas dívidas.
+            </div>
+            <div class="grid-2" id="confKpis"></div>
+            <div class="section-title">
+                <span>Itens desse fechamento</span>
+                <span id="confQtd" style="color:var(--cyan);">0</span>
+            </div>
+            <div id="confLista"></div>
+            <button class="btn-secondary" onclick="fecharModalConferencia()">Fechar Conferência</button>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyCmSqPQ40Emwzu2MDMH_0AxAhkElutWkok",
+            authDomain: "gameinfogestao.firebaseapp.com",
+            projectId: "gameinfogestao",
+            storageBucket: "gameinfogestao.firebasestorage.app",
+            messagingSenderId: "289347667383",
+            appId: "1:289347667383:web:d6e19796f630e5fcaf5432"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        const auth = firebase.auth();
+
+        db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+
+        let userN = "", perfil = "LEO", isLucas = false, isDaniel = false;
+        let configGlobal = {}, dividasLista = [], cAtual = [], hGeral = [], pEstoque = [];
+        let cart = [], editVendaId = null, editCartIdx = null;
+        let ultimoCaiuSnapshot = null, toastTimer = null;
+        let mapaValoresAbatidosCaixa = {};
+        let kpiPressTimer = null, kpiLongPressed = false;
+        let mesSelecionadoRelatorio = "";
+        let anoSelecionadoGrafico = new Date().getFullYear();
+        let estCatAbertas = { 'Serviço': false, 'Produto': false, 'Leo3D': false };
+
+        const FERIADOS_FIXOS_BR_RJ_CF = new Set([
+            "01-01", "04-21", "04-23", "05-01", "09-07", "10-12", "11-02", "11-15", "11-20", "12-25"
+        ]);
+
+        function atualizarApp() {
+            mostrarToast('🔄 Atualizando...');
+            setTimeout(() => location.reload(), 200);
+        }
+
+        (function iniciarPullToRefresh() {
+            let startY = 0, pulling = false, ready = false;
+            const ind = document.getElementById('ptrIndicator');
+
+            window.addEventListener('touchstart', e => {
+                if (window.scrollY <= 0 && !document.querySelector('.modal-backdrop.open')) {
+                    startY = e.touches[0].clientY;
+                    pulling = true;
+                    ready = false;
+                }
+            }, { passive: true });
+
+            window.addEventListener('touchmove', e => {
+                if (!pulling) return;
+                const diff = e.touches[0].clientY - startY;
+                if (diff > 75) {
+                    ready = true;
+                    ind.classList.add('show');
+                } else {
+                    ready = false;
+                    ind.classList.remove('show');
+                }
+            }, { passive: true });
+
+            window.addEventListener('touchend', () => {
+                if (pulling && ready) {
+                    ind.innerText = '🔄 Atualizando...';
+                    setTimeout(() => location.reload(), 180);
+                } else {
+                    ind.classList.remove('show');
+                }
+                pulling = false;
+                ready = false;
+            });
+        })();
+
+        function brl(v) {
+            return 'R$ ' + (Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function valorPuro(v) {
+            return (Number(v) || 0).toFixed(2).replace('.', ',');
+        }
+
+        function getHojeISO() {
+            const d = new Date();
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        function getMesOffsetISO(offsetMeses) {
+            const d = new Date();
+            const alvo = new Date(d.getFullYear(), d.getMonth() + offsetMeses, 1);
+            return `${alvo.getFullYear()}-${String(alvo.getMonth() + 1).padStart(2, '0')}`;
+        }
+
+        function getPagosHojeKey() {
+            return 'gameinfo_pagos_' + getHojeISO();
+        }
+
+        function getPagosHoje() {
+            try { return JSON.parse(localStorage.getItem(getPagosHojeKey()) || '{}'); }
+            catch (e) { return {}; }
+        }
+
+        function toggleCardPago(key) {
+            if (kpiLongPressed) { kpiLongPressed = false; return; }
+            const mapa = getPagosHoje();
+            mapa[key] = !mapa[key];
+            localStorage.setItem(getPagosHojeKey(), JSON.stringify(mapa));
+            renderTudo();
+        }
+
+        function copiarTextoSilencioso(texto) {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(texto).catch(() => fallbackCopy(texto));
+            } else {
+                fallbackCopy(texto);
+            }
+            if (navigator.vibrate) navigator.vibrate(35);
+            mostrarToast('📋 Copiado: ' + texto);
+        }
+
+        function fallbackCopy(texto) {
+            const ta = document.createElement('textarea');
+            ta.value = texto;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            try { document.execCommand('copy'); } catch (e) {}
+            document.body.removeChild(ta);
+        }
+
+        function bindKpiInteracoes() {
+            document.querySelectorAll('#gridKpis .kpi[data-key]').forEach(el => {
+                const key = el.dataset.key;
+                const val = el.dataset.copy;
+
+                const iniciarPress = () => {
+                    kpiLongPressed = false;
+                    clearTimeout(kpiPressTimer);
+                    kpiPressTimer = setTimeout(() => {
+                        kpiLongPressed = true;
+                        copiarTextoSilencioso(val);
+                    }, 500);
+                };
+                const cancelarPress = () => clearTimeout(kpiPressTimer);
+
+                el.addEventListener('touchstart', iniciarPress, { passive: true });
+                el.addEventListener('touchend', cancelarPress);
+                el.addEventListener('touchmove', cancelarPress);
+                el.addEventListener('mousedown', iniciarPress);
+                el.addEventListener('mouseup', cancelarPress);
+                el.addEventListener('mouseleave', cancelarPress);
+                el.addEventListener('click', () => toggleCardPago(key));
+            });
+        }
+
+        function mostrarToast(msg, undoId = null, undoCol = 'caixa') {
+            const t = document.getElementById('toast');
+            const btn = document.getElementById('toastUndoBtn');
+            document.getElementById('toastMsg').innerText = msg;
+            btn.style.display = undoId ? 'inline-block' : 'none';
+            if (undoId) { btn.dataset.id = undoId; btn.dataset.col = undoCol; }
+            t.style.display = 'flex';
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => { t.style.display = 'none'; }, 6500);
+        }
+
+        auth.onAuthStateChanged(u => {
+            document.getElementById('screenSplash').classList.remove('active');
+            if (u) {
+                userN = (u.email || '').split('@')[0].toUpperCase();
+                isLucas = userN.includes('LUCAS') || userN.includes('JAPAO');
+                isDaniel = userN.includes('DANIEL');
+                perfil = isLucas ? 'LUCAS' : (isDaniel ? 'DANIEL' : 'LEO');
+                document.getElementById('uAtivo').innerText = userN;
+                document.getElementById('screenLogin').classList.remove('active');
+                document.getElementById('screenApp').classList.add('active');
+                document.getElementById('mData').value = getHojeISO();
+
+                mesSelecionadoRelatorio = getHojeISO().slice(0, 7);
+                anoSelecionadoGrafico = new Date().getFullYear();
+                document.getElementById('mesRelatorio').value = mesSelecionadoRelatorio;
+
+                if (isLucas) {
+                    document.getElementById('btnArquivar').style.display = 'none';
+                    document.getElementById('nav4').style.display = 'none';
+                    document.getElementById('nav5').style.display = 'none';
+                } else if (isDaniel) {
+                    document.getElementById('nav5').style.display = 'none';
+                }
+                iniciarListeners();
+            } else {
+                document.getElementById('screenApp').classList.remove('active');
+                document.getElementById('screenLogin').classList.add('active');
+            }
+        });
+
+        function loginFirebase() {
+            const e = document.getElementById('emailLogin').value.trim();
+            const p = document.getElementById('passLogin').value;
+            auth.signInWithEmailAndPassword(e, p).catch(err => {
+                document.getElementById('loginErro').innerText = err.message;
+            });
+        }
+
+        function iniciarListeners() {
+            db.collection("config").doc("geral").onSnapshot(doc => {
+                if (doc.exists) {
+                    configGlobal = doc.data();
+                    document.getElementById('cfgLojaServ').value = configGlobal.lojaServ ?? 0;
+                    document.getElementById('cfgLucasServ').value = configGlobal.lucasServ ?? 30;
+                    document.getElementById('cfgLucasProd').value = configGlobal.lucasProd ?? 5;
+                    document.getElementById('cfgSociosServLeo').value = configGlobal.sociosServLeo ?? 60;
+                    document.getElementById('cfgSociosProdLeo').value = configGlobal.sociosProdLeo ?? 50;
+                    document.getElementById('cfgFeriadosExtra').value = configGlobal.feriadosExtra || '';
+                    for (let f = 1; f <= 12; f++) {
+                        if (configGlobal['tx' + f] !== undefined) {
+                            document.getElementById('tx' + f).value = configGlobal['tx' + f];
+                        }
+                    }
+                    renderTudo();
+                    renderAnalise();
+                }
+            });
+
+            db.collection("dividas").onSnapshot(s => {
+                dividasLista = [];
+                s.forEach(d => dividasLista.push({ id: d.id, ...d.data() }));
+                renderDividas();
+                renderTudo();
+                renderAnalise();
+            });
+
+            db.collection("caixa").orderBy("data", "desc").onSnapshot(s => {
+                cAtual = [];
+                s.forEach(d => {
+                    const data = d.data();
+                    if (!isLucas || data.vendedor === 'LUCAS') cAtual.push({ ...data, id: d.id });
+                });
+                processarCompensacaoAutomatica();
+                renderTudo();
+                renderAnalise();
+            });
+
+            db.collection("relatorio").orderBy("data", "desc").onSnapshot(s => {
+                hGeral = [];
+                s.forEach(d => {
+                    const data = d.data();
+                    if (!isLucas || data.vendedor === 'LUCAS') hGeral.push({ ...data, id: d.id });
+                });
+                popularAnosGrafico();
+                renderHistorico();
+                renderAnalise();
+                renderTudo();
+            });
+
+            db.collection("estoque").onSnapshot(s => {
+                pEstoque = [];
+                s.forEach(d => pEstoque.push({ ...d.data(), id: d.id }));
+                renderEstoque();
+                popularItensModal();
+            });
+        }
+
+        function isDiaUtilCaboFrio(dateObj) {
+            const day = dateObj.getDay();
+            if (day === 0 || day === 6) return false;
+            const mmdd = dateObj.toISOString().slice(5, 10);
+            const full = dateObj.toISOString().slice(0, 10);
+            if (FERIADOS_FIXOS_BR_RJ_CF.has(mmdd)) return false;
+            const extras = (configGlobal.feriadosExtra || '').split(',').map(x => x.trim()).filter(Boolean);
+            if (extras.includes(full)) return false;
+            return true;
+        }
+
+        function calcularProximoDiaUtil(isoDate) {
+            const [y, m, d] = (isoDate || getHojeISO()).split('-').map(Number);
+            const dt = new Date(y, m - 1, d, 12, 0, 0);
+            dt.setDate(dt.getDate() + 1);
+            while (!isDiaUtilCaboFrio(dt)) dt.setDate(dt.getDate() + 1);
+            return dt.toISOString().split('T')[0];
+        }
+
+        function processarCompensacaoAutomatica() {
+            if (isLucas || cAtual.length === 0) return;
+            const hojeISO = getHojeISO();
+            const caixaAnteriorAberto = cAtual.some(v => v.dataISO && v.dataISO < hojeISO && v.status === 'Pago');
+            if (caixaAnteriorAberto) return;
+
+            cAtual.forEach(v => {
+                const st = v.status || 'Pago';
+                if (st.startsWith('Cartao_') && v.dataCompensacao && v.dataCompensacao <= hojeISO) {
+                    const p = st.split('_')[1] || '1';
+                    const tx = getTaxaCartao(p);
+                    const liq = (parseFloat(v.venda) || 0) * (1 - tx / 100);
+                    db.collection('caixa').doc(v.id).update({
+                        status: 'Pago',
+                        statusAnterior: st,
+                        valorLiquidoRecebido: liq,
+                        compensadoAuto: true
+                    });
+                }
+            });
+        }
+
+        function getTaxaCartao(parc) {
+            const raw = configGlobal['tx' + parc] ?? document.getElementById('tx' + parc)?.value ?? 0;
+            return parseFloat(String(raw).replace(',', '.')) || 0;
+        }
+
+        function marcarComoRecebido(id, valorLiq, col = 'caixa') {
+            const lista = col === 'caixa' ? cAtual : hGeral;
+            const item = lista.find(x => x.id === id);
+            if (!item) return;
+            if (!confirm(`Confirmar que CAIU?\nValor líquido: ${brl(valorLiq)}`)) return;
+            ultimoCaiuSnapshot = {
+                id, col,
+                statusAnterior: item.status || 'Cartao_1',
+                valorLiquidoAnterior: item.valorLiquidoRecebido || null
+            };
+            db.collection(col).doc(id).update({
+                status: 'Pago',
+                statusAnterior: item.status || 'Cartao_1',
+                valorLiquidoRecebido: valorLiq
+            }).then(() => { mostrarToast(`Caiu ${brl(valorLiq)}!`, id, col); });
+        }
+
+        function desfazerCaiu(id, col = 'caixa') {
+            const lista = col === 'caixa' ? cAtual : hGeral;
+            const item = lista.find(x => x.id === id);
+            const stAnt = item?.statusAnterior || (ultimoCaiuSnapshot?.id === id ? ultimoCaiuSnapshot.statusAnterior : 'Cartao_1');
+            db.collection(col).doc(id).update({
+                status: stAnt,
+                valorLiquidoRecebido: firebase.firestore.FieldValue.delete()
+            }).then(() => {
+                document.getElementById('toast').style.display = 'none';
+                mostrarToast('Desfeito — voltou para retido!');
+            });
+        }
+
+        function desfazerUltimoCaiu() {
+            const btn = document.getElementById('toastUndoBtn');
+            if (btn.dataset.id) desfazerCaiu(btn.dataset.id, btn.dataset.col || 'caixa');
+        }
+
+        function calcularPartilhaVenda(v, pctServLeo, pctProdLeo, taxaLojaServ, taxaLojaProd, comLucasServ, comLucasProd) {
+            const st = v.status || 'Pago';
+            const isCard = st.startsWith('Cartao_');
+            const isMisto = st.startsWith('Misto_');
+            const isPago = st === 'Pago';
+
+            let vPix = 0, vCard = 0;
+            if (isCard) {
+                const p = st.split('_')[1] || '1';
+                vCard = (parseFloat(v.venda) || 0) * (1 - getTaxaCartao(p) / 100);
+            } else if (isMisto) {
+                const p = st.split('_')[1] || '1';
+                vPix = parseFloat(v.mistoDinheiro) || 0;
+                vCard = (parseFloat(v.mistoCartao) || 0) * (1 - getTaxaCartao(p) / 100);
+            } else if (isPago) {
+                vPix = parseFloat(v.valorLiquidoRecebido ?? v.venda) || 0;
+            }
+
+            const totLiq = vPix + vCard;
+            if (totLiq <= 0) {
+                return { vPix, vCard, totLiq: 0, ratioPix: 0, cDan: 0, cLoja: 0, totC: 0, lj: 0, lc: 0, leo: 0, dan: 0 };
+            }
+
+            const ratioPix = vPix / totLiq;
+            let cDan = 0, cLoja = 0, totC = 0;
+            if (Array.isArray(v.detalhes) && v.detalhes.length) {
+                v.detalhes.forEach(d => {
+                    const cd = parseFloat(d.custo) || 0;
+                    if (d.donoCusto === 'Daniel') cDan += cd;
+                    else if (d.donoCusto === 'Loja' || !d.donoCusto) cLoja += cd;
+                    totC += cd;
+                });
+            } else {
+                totC = parseFloat(v.custo) || 0;
+                if (v.origem !== 'Leo') cLoja = totC;
+            }
+
+            const lucroLiquidoVenda = Math.max(0, totLiq - totC);
+            const isServ = v.tipo === 'Serviço';
+            const txLoja = lucroLiquidoVenda * ((isServ ? taxaLojaServ : taxaLojaProd) / 100);
+            const posLoja = lucroLiquidoVenda - txLoja;
+            const comLucas = v.vendedor === 'LUCAS' ? posLoja * ((isServ ? comLucasServ : comLucasProd) / 100) : 0;
+            const posLucas = posLoja - comLucas;
+            const pLeo = posLucas * ((isServ ? pctServLeo : pctProdLeo) / 100);
+            const pDan = posLucas - pLeo;
+
+            return { vPix, vCard, totLiq, ratioPix, cDan, cLoja, totC, lj: txLoja, lc: comLucas, leo: pLeo, dan: pDan };
+        }
+
+        function calcularResumoDoMes(mesPrefix) {
+            const pctServLeo = parseFloat(configGlobal.sociosServLeo ?? 60) || 60;
+            const pctProdLeo = parseFloat(configGlobal.sociosProdLeo ?? 50) || 50;
+            const taxaLojaServ = parseFloat(configGlobal.lojaServ ?? 0) || 0;
+            const taxaLojaProd = parseFloat(configGlobal.lojaProd ?? 0) || 0;
+            const comLucasServ = parseFloat(configGlobal.lucasServ ?? 30) || 30;
+            const comLucasProd = parseFloat(configGlobal.lucasProd ?? 5) || 5;
+
+            const mesAtual = getHojeISO().slice(0, 7);
+            const idsCaixa = new Set(cAtual.map(v => v.id));
+
+            let bruto = 0, leo = 0, dan = 0, lc = 0, lj = 0, cLoja = 0, qtd = 0;
+
+            hGeral.forEach(v => {
+                if (idsCaixa.has(v.id)) return;
+                const iso = v.dataFechamento || v.dataISO || '';
+                if (!iso.startsWith(mesPrefix)) return;
+                const r = calcularPartilhaVenda(v, pctServLeo, pctProdLeo, taxaLojaServ, taxaLojaProd, comLucasServ, comLucasProd);
+                bruto += r.totLiq;
+                leo += r.leo;
+                dan += r.dan;
+                lc += r.lc;
+                lj += r.lj;
+                cLoja += r.cLoja;
+                qtd++;
+            });
+
+            if (mesPrefix === mesAtual) {
+                const m = calcularMetricas();
+                bruto += m.brutoPix;
+                leo += m.leoPix;
+                dan += m.danPix;
+                lc += m.lcPix;
+                lj += m.ljPix;
+                cLoja += m.custoLoja;
+                qtd += cAtual.filter(v => (v.status || 'Pago') === 'Pago' || (v.status || '').startsWith('Misto_')).length;
+            }
+
+            return { bruto, leo, dan, lc, lj, cLoja, qtd };
+        }
+
+        function calcularMetricas() {
+            let brutoPix = 0, retidoCard = 0, leoPix = 0, danPix = 0, lcPix = 0, ljPix = 0;
+            let custoDan = 0, custoLoja = 0, custo3D = 0;
+
+            const pctServLeo = parseFloat(configGlobal.sociosServLeo ?? 60) || 60;
+            const pctProdLeo = parseFloat(configGlobal.sociosProdLeo ?? 50) || 50;
+            const taxaLojaServ = parseFloat(configGlobal.lojaServ ?? 0) || 0;
+            const taxaLojaProd = parseFloat(configGlobal.lojaProd ?? 0) || 0;
+            const comLucasServ = parseFloat(configGlobal.lucasServ ?? 30) || 30;
+            const comLucasProd = parseFloat(configGlobal.lucasProd ?? 5) || 5;
+
+            const idsCaixa = new Set();
+            cAtual.forEach(v => {
+                idsCaixa.add(v.id);
+                const r = calcularPartilhaVenda(v, pctServLeo, pctProdLeo, taxaLojaServ, taxaLojaProd, comLucasServ, comLucasProd);
+                if (r.totLiq <= 0) return;
+
+                brutoPix += r.vPix;
+                retidoCard += r.vCard;
+                custoDan += r.cDan * r.ratioPix;
+                custoLoja += r.cLoja * r.ratioPix;
+                if (v.origem === 'Leo') custo3D += r.totC * r.ratioPix;
+
+                ljPix += r.lj * r.ratioPix;
+                lcPix += r.lc * r.ratioPix;
+                leoPix += r.leo * r.ratioPix;
+                danPix += r.dan * r.ratioPix;
+            });
+
+            mapaValoresAbatidosCaixa = {};
+            let divHoje = 0;
+            dividasLista.forEach(d => {
+                if (d.ativa && d.pct > 0 && d.saldoRestante > 0) {
+                    const desc = Math.min(d.saldoRestante, leoPix * (d.pct / 100));
+                    leoPix -= desc;
+                    mapaValoresAbatidosCaixa[d.id] = desc;
+                    divHoje += desc;
+                }
+            });
+
+            const mesPrefix = getHojeISO().slice(0, 7);
+            let mesLeo = 0, mesDan = 0, mesLc = 0;
+
+            hGeral.forEach(v => {
+                if (idsCaixa.has(v.id)) return;
+                const iso = v.dataFechamento || v.dataISO || '';
+                if (!iso.startsWith(mesPrefix)) return;
+                const r = calcularPartilhaVenda(v, pctServLeo, pctProdLeo, taxaLojaServ, taxaLojaProd, comLucasServ, comLucasProd);
+                mesLeo += r.leo;
+                mesDan += r.dan;
+                mesLc += r.lc;
+            });
+
+            return {
+                brutoPix, retidoCard, leoPix, danPix, lcPix, ljPix, custoDan, custoLoja, custo3D, divHoje,
+                pixDaniel: danPix + custoDan + divHoje,
+                mesLeo: mesLeo + leoPix,
+                mesDan: mesDan + danPix,
+                mesLc: mesLc + lcPix
+            };
+        }
+
+        function cardHtml(key, cls, label, valor, sub = '') {
+            const pagos = getPagosHoje();
+            const isPago = pagos[key] ? ' pago' : '';
+            return `<div class="kpi ${cls}${isPago}" data-key="${key}" data-copy="${valorPuro(valor)}">` +
+                `<span class="badge-ok">PAGO ✅</span>` +
+                `<div class="kpi-label">${label}</div>` +
+                `<div class="kpi-value">${brl(valor)}</div>` +
+                (sub ? `<div class="kpi-sub">${sub}</div>` : '') +
+                `</div>`;
+        }
+
+        function renderTudo() {
+            const m = calcularMetricas();
+            const metas = configGlobal.metasIndividuais || { LEO: 600, DANIEL: 600, LUCAS: 150 };
+            const minhaMeta = parseFloat(metas[perfil]) || 600;
+
+            const hojeUsuario = isLucas ? m.lcPix : (isDaniel ? m.danPix : m.leoPix);
+            const mesUsuario = isLucas ? m.mesLc : (isDaniel ? m.mesDan : m.mesLeo);
+            const pct = Math.min(200, Math.round((hojeUsuario / minhaMeta) * 100));
+
+            document.getElementById('gaugePct').innerText = pct + '%';
+            document.getElementById('salarioMesVal').innerText = brl(mesUsuario);
+            document.getElementById('valorHojeVal').innerText = brl(hojeUsuario);
+            document.getElementById('metaInfoTxt').innerText = `Meta diária: ${brl(hojeUsuario)} / ${brl(minhaMeta)}`;
+            desenharDeloreanGauge(pct);
+
+            const grid = document.getElementById('gridKpis');
+            if (isLucas) {
+                grid.innerHTML = cardHtml('lucas_hoje', 'green span-2', 'Minha Comissão Hoje', m.lcPix);
+            } else if (isDaniel) {
+                grid.innerHTML =
+                    cardHtml('bruto', 'green span-2', '💰 Bruto Disponível (PIX Hoje)', m.brutoPix) +
+                    cardHtml('pix_dan', 'purple', '📱 Enviar PIX Daniel', m.pixDaniel) +
+                    cardHtml('retido', 'cyan', '💳 Retido no Cartão', m.retidoCard) +
+                    cardHtml('insumos', 'cyan span-2', '🧰 Insumos (Caixa Loja)', m.custoLoja);
+            } else {
+                grid.innerHTML =
+                    cardHtml('bruto', 'green span-2', '💰 Bruto Disponível (PIX Hoje)', m.brutoPix) +
+                    cardHtml('pix_dan', 'purple', '📱 Enviar PIX Daniel', m.pixDaniel) +
+                    cardHtml('retido', 'cyan', '💳 Retido no Cartão', m.retidoCard) +
+                    cardHtml('leo_pix', 'amber', 'Léo (Lucro PIX)', m.leoPix) +
+                    cardHtml('dan_pix', 'green', 'Daniel (Lucro PIX)', m.danPix) +
+                    cardHtml('japao_pix', '', 'Japão (PIX)', m.lcPix) +
+                    cardHtml('taxa_loja', 'amber', 'Taxa Loja', m.ljPix) +
+                    cardHtml('insumos', 'cyan span-2', '🧰 Insumos (Caixa Loja)', m.custoLoja);
+            }
+            bindKpiInteracoes();
+
+            document.getElementById('qtdCaixa').innerText = cAtual.length + ' itens';
+            const temPagoParaFechar = cAtual.some(v => (v.status || 'Pago') === 'Pago');
+            const btnArq = document.getElementById('btnArquivar');
+            if (btnArq) btnArq.style.display = (!isLucas && temPagoParaFechar) ? 'block' : 'none';
+
+            document.getElementById('listaCaixa').innerHTML = cAtual.map(v => {
+                const st = v.status || 'Pago';
+                const isPago = st === 'Pago';
+                const p = st.split('_')[1] || '1';
+                const liq = st.startsWith('Cartao_')
+                    ? (parseFloat(v.venda) || 0) * (1 - getTaxaCartao(p) / 100)
+                    : (parseFloat(v.valorLiquidoRecebido ?? v.venda) || 0);
+                const catCls = v.origem === 'Leo' ? 'cat-Leo3D' : (v.tipo === 'Produto' ? 'cat-Produto' : '');
+                const acao = !isPago
+                    ? `<button class="btn-caiu" onclick="marcarComoRecebido('${v.id}', ${liq}, 'caixa')">💰 CAIU!</button>`
+                    : (v.statusAnterior ? `<button class="btn-desfazer" onclick="desfazerCaiu('${v.id}', 'caixa')">↩️ Desfazer</button>` : '');
+                return `
+                    <div class="venda-item ${catCls}">
+                        <div class="venda-top">
+                            <div>${v.os ? `<span class="tag-os">OS ${v.os}</span>` : ''}<b>${v.desc}</b></div>
+                            <div style="white-space:nowrap;">
+                                ${acao}
+                                <button class="icon-btn" onclick="abrirModalLancamento('${v.id}')">✏️</button>
+                                <button class="icon-btn" onclick="apagarDoc('caixa','${v.id}')">🗑️</button>
+                            </div>
+                        </div>
+                        <div class="venda-meta">V: <b>${brl(v.valorLiquidoRecebido ?? v.venda)}</b> | ${v.vendedor} | ${st}</div>
+                    </div>`;
+            }).join('');
+        }
+
+        function desenharDeloreanGauge(pct) {
+            const canvas = document.getElementById('deloreanCanvas');
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const cx = 86, cy = 86, r = 68;
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+            ctx.lineWidth = 10;
+            ctx.stroke();
+
+            const ratio = Math.min(1, pct / 100);
+            const endAngle = -Math.PI / 2 + Math.PI * 2 * ratio;
+            const grad = ctx.createLinearGradient(0, 0, 172, 172);
+            grad.addColorStop(0, '#ff3b1f');
+            grad.addColorStop(0.5, '#ff9a00');
+            grad.addColorStop(1, '#fff394');
+
+            ctx.save();
+            ctx.shadowColor = '#ff7b00';
+            ctx.shadowBlur = 18;
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, -Math.PI / 2, endAngle);
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = 11;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function abrirModalMeta() {
+            const metas = configGlobal.metasIndividuais || { LEO: 600, DANIEL: 600, LUCAS: 150 };
+            document.getElementById('inputMinhaMeta').value = metas[perfil] ?? 600;
+            document.getElementById('modalMeta').classList.add('open');
+        }
+        function fecharModalMeta() { document.getElementById('modalMeta').classList.remove('open'); }
+        function salvarMinhaMeta() {
+            const val = parseFloat(document.getElementById('inputMinhaMeta').value) || 600;
+            const metas = { ...(configGlobal.metasIndividuais || { LEO: 600, DANIEL: 600, LUCAS: 150 }), [perfil]: val };
+            db.collection('config').doc('geral').set({ metasIndividuais: metas }, { merge: true }).then(() => {
+                fecharModalMeta();
+                mostrarToast('Meta salva!');
+            });
+        }
+
+        function mudarAba(n) {
+            for (let i = 1; i <= 5; i++) {
+                document.getElementById('tab' + i).classList.toggle('active', i === n);
+                document.getElementById('nav' + i).classList.toggle('active', i === n);
+            }
+            if (n === 2) renderAnalise();
+        }
+
+        function abrirModalLancamento(id = null) {
+            editVendaId = id;
+            editCartIdx = null;
+            document.getElementById('mData').value = getHojeISO();
+            if (id) {
+                const v = cAtual.find(x => x.id === id);
+                if (!v) return;
+                document.getElementById('modalTitulo').innerText = '✏️ Editar Lançamento';
+                document.getElementById('mData').value = v.dataISO || getHojeISO();
+                document.getElementById('mOs').value = v.os || '';
+                document.getElementById('mDesc').value = (v.desc || '').split(' (')[0];
+                document.getElementById('mStatus').value = v.status || 'Pago';
+                document.getElementById('mVendedor').value = v.vendedor || perfil;
+                cart = JSON.parse(JSON.stringify(v.detalhes || []));
+            } else {
+                document.getElementById('modalTitulo').innerText = '➕ Novo Lançamento';
+                document.getElementById('mOs').value = '';
+                document.getElementById('mDesc').value = '';
+                document.getElementById('mStatus').value = 'Pago';
+                document.getElementById('mVendedor').value = perfil;
+                cart = [];
+            }
+            popularItensModal();
+            toggleMistoModal();
+            renderCart();
+            document.getElementById('modalLancamento').classList.add('open');
+        }
+        function fecharModalLancamento() { document.getElementById('modalLancamento').classList.remove('open'); }
+        function toggleMistoModal() {
+            document.getElementById('mistoBox').style.display = document.getElementById('mStatus').value.startsWith('Misto_') ? 'grid' : 'none';
+        }
+        function popularItensModal() {
+            const cat = document.getElementById('mCat').value;
+            const sel = document.getElementById('mSelectItem');
+            const itens = pEstoque.filter(p => p.categoria === cat);
+            sel.innerHTML = `<option value="">-- Selecionar --</option><option value="AVULSO">➕ Item Avulso</option>` +
+                itens.map(p => `<option value="${p.id}">${p.nome}</option>`).join('');
+        }
+        function aoSelecionarItemModal() {
+            const val = document.getElementById('mSelectItem').value;
+            const av = document.getElementById('mNomeAvulso');
+            av.style.display = val === 'AVULSO' ? 'block' : 'none';
+            const p = pEstoque.find(x => x.id === val);
+            if (p) {
+                document.getElementById('mCusto').value = p.custo || 0;
+                document.getElementById('mVenda').value = p.vendaSugerida || 0;
+                document.getElementById('mDonoCusto').value = p.donoCusto || 'Loja';
+            }
+        }
+        function addItemCart() {
+            const val = document.getElementById('mSelectItem').value;
+            const p = pEstoque.find(x => x.id === val);
+            const nome = val === 'AVULSO' ? document.getElementById('mNomeAvulso').value.trim() : (p?.nome || (editCartIdx !== null ? cart[editCartIdx].nome : ''));
+            if (!nome) return mostrarToast('Defina o nome do item!');
+            const item = {
+                nome,
+                custo: parseFloat(document.getElementById('mCusto').value) || 0,
+                venda: parseFloat(document.getElementById('mVenda').value) || 0,
+                idRef: p?.id || null,
+                categoria: document.getElementById('mCat').value,
+                donoCusto: document.getElementById('mDonoCusto').value || 'Loja'
+            };
+            if (editCartIdx !== null) { cart[editCartIdx] = item; editCartIdx = null; }
+            else cart.push(item);
+            document.getElementById('mNomeAvulso').value = '';
+            document.getElementById('mCusto').value = '';
+            document.getElementById('mVenda').value = '';
+            renderCart();
+        }
+        function editarItemCart(idx) {
+            const it = cart[idx];
+            editCartIdx = idx;
+            document.getElementById('mCat').value = it.categoria || 'Serviço';
+            popularItensModal();
+            document.getElementById('mSelectItem').value = 'AVULSO';
+            document.getElementById('mNomeAvulso').style.display = 'block';
+            document.getElementById('mNomeAvulso').value = it.nome;
+            document.getElementById('mCusto').value = it.custo;
+            document.getElementById('mVenda').value = it.venda;
+            document.getElementById('mDonoCusto').value = it.donoCusto || 'Loja';
+        }
+        function renderCart() {
+            const tot = cart.reduce((s, i) => s + (parseFloat(i.venda) || 0), 0);
+            document.getElementById('mTotalCart').innerText = brl(tot);
+            document.getElementById('mListaCart').innerHTML = cart.map((i, idx) =>
+                `<div class="cart-item"><span onclick="editarItemCart(${idx})" style="cursor:pointer;">✏️ ${i.nome}</span><span>${brl(i.venda)} <button onclick="cart.splice(${idx},1);renderCart()" style="background:none;border:none;color:var(--coral);">✕</button></span></div>`
+            ).join('');
+        }
+        function salvarLancamento() {
+            if (!cart.length) return mostrarToast('Adicione pelo menos 1 item!');
+            const iso = document.getElementById('mData').value;
+            const [y, mo, d] = iso.split('-').map(Number);
+            const dt = new Date(y, mo - 1, d, 12, 0, 0);
+            const status = document.getElementById('mStatus').value;
+            const totalVenda = cart.reduce((s, i) => s + (parseFloat(i.venda) || 0), 0);
+            const totalCusto = cart.reduce((s, i) => s + (parseFloat(i.custo) || 0), 0);
+            const nomes = cart.map(i => i.nome).join(' + ');
+            const payload = {
+                tipo: cart[cart.length - 1].categoria === 'Leo3D' ? 'Produto' : (cart[cart.length - 1].categoria || 'Serviço'),
+                status,
+                os: document.getElementById('mOs').value.trim(),
+                desc: `${document.getElementById('mDesc').value.trim() || 'Cliente'} (${nomes})`,
+                venda: totalVenda,
+                custo: totalCusto,
+                vendedor: document.getElementById('mVendedor').value,
+                loginAtActive: userN,
+                data: firebase.firestore.Timestamp.fromDate(dt),
+                dataFormatada: dt.toLocaleDateString('pt-BR'),
+                dataISO: iso,
+                dataOriginalISO: iso,
+                dataCompensacao: status.startsWith('Cartao_') || status.startsWith('Misto_') ? calcularProximoDiaUtil(iso) : null,
+                origem: cart.some(i => i.categoria === 'Leo3D') ? 'Leo' : 'Daniel',
+                detalhes: cart,
+                mistoDinheiro: parseFloat(document.getElementById('mMistoDin').value) || 0,
+                mistoCartao: parseFloat(document.getElementById('mMistoCard').value) || 0
+            };
+            if (editVendaId) {
+                db.collection('caixa').doc(editVendaId).update(payload).then(() => { fecharModalLancamento(); mostrarToast('Atualizado!'); });
+            } else {
+                db.collection('caixa').add(payload).then(() => {
+                    cart.forEach(i => { if (i.idRef) db.collection('estoque').doc(i.idRef).update({ qtd: firebase.firestore.FieldValue.increment(-1) }); });
+                    fecharModalLancamento();
+                    mostrarToast('Lançamento salvo!');
+                });
+            }
+        }
+
+        function arquivarCaixa() {
+            if (!confirm('Fechar caixa de hoje e abater dívidas ativas?')) return;
+            const hojeISO = getHojeISO();
+            const hojeBR = new Date().toLocaleDateString('pt-BR');
+            const ops = [];
+            for (const [idDiv, val] of Object.entries(mapaValoresAbatidosCaixa)) {
+                if (val > 0) {
+                    const info = dividasLista.find(d => d.id === idDiv);
+                    ops.push(db.collection('dividas').doc(idDiv).update({ saldoRestante: firebase.firestore.FieldValue.increment(-val) }));
+                    ops.push(db.collection('historico_dividas').add({
+                        idDivida: idDiv, nomeDivida: info?.nome || 'Dívida', valorPago: val,
+                        tipo: 'Fechamento Diário (Automático)', data: firebase.firestore.FieldValue.serverTimestamp(),
+                        dataStr: new Date().toLocaleString('pt-BR')
+                    }));
+                }
+            }
+            Promise.all(ops).then(() => {
+                cAtual.forEach(i => {
+                    if (i.status === 'Pago') {
+                        const { id, ...rest } = i;
+                        const docArquivado = {
+                            ...rest,
+                            dataOriginalISO: i.dataOriginalISO || i.dataISO || hojeISO,
+                            dataFechamento: hojeISO,
+                            dataISO: hojeISO,
+                            dataFormatada: hojeBR
+                        };
+                        db.collection('relatorio').doc(id).set(docArquivado).then(() => db.collection('caixa').doc(id).delete());
+                    }
+                });
+                localStorage.removeItem(getPagosHojeKey());
+                mostrarToast('Caixa arquivado no dia ' + hojeBR + '!');
+            });
+        }
+
+        function conferirDiaProvisorio() {
+            const dIni = document.getElementById('dataInicioFiltro').value;
+            if (!dIni) return mostrarToast('Escolha uma data inicial para conferir!');
+            const vendas = hGeral.filter(i => (i.dataFechamento || i.dataISO || '') === dIni);
+            if (!vendas.length) return mostrarToast('Nenhum fechamento encontrado nessa data.');
+
+            const pctServLeo = parseFloat(configGlobal.sociosServLeo ?? 60) || 60;
+            const pctProdLeo = parseFloat(configGlobal.sociosProdLeo ?? 50) || 50;
+            const taxaLojaServ = parseFloat(configGlobal.lojaServ ?? 0) || 0;
+            const taxaLojaProd = parseFloat(configGlobal.lojaProd ?? 0) || 0;
+            const comLucasServ = parseFloat(configGlobal.lucasServ ?? 30) || 30;
+            const comLucasProd = parseFloat(configGlobal.lucasProd ?? 5) || 5;
+
+            let bruto = 0, leo = 0, dan = 0, lc = 0, lj = 0, cDan = 0, cLoja = 0;
+            vendas.forEach(v => {
+                const r = calcularPartilhaVenda(v, pctServLeo, pctProdLeo, taxaLojaServ, taxaLojaProd, comLucasServ, comLucasProd);
+                bruto += r.totLiq;
+                leo += r.leo;
+                dan += r.dan;
+                lc += r.lc;
+                lj += r.lj;
+                cDan += r.cDan;
+                cLoja += r.cLoja;
+            });
+
+            const [y, m, d] = dIni.split('-');
+            document.getElementById('confTitulo').innerText = `👁️ Conferência — ${d}/${m}/${y}`;
+            document.getElementById('confQtd').innerText = vendas.length + ' itens';
+
+            const kpis = document.getElementById('confKpis');
+            if (isLucas) {
+                kpis.innerHTML = `<div class="kpi green span-2"><div class="kpi-label">Minha Comissão no Dia</div><div class="kpi-value">${brl(lc)}</div></div>`;
+            } else if (isDaniel) {
+                kpis.innerHTML =
+                    `<div class="kpi green span-2"><div class="kpi-label">💰 Bruto do Fechamento</div><div class="kpi-value">${brl(bruto)}</div></div>` +
+                    `<div class="kpi purple"><div class="kpi-label">📱 PIX Daniel</div><div class="kpi-value">${brl(dan + cDan)}</div></div>` +
+                    `<div class="kpi cyan"><div class="kpi-label">🧰 Insumos Loja</div><div class="kpi-value">${brl(cLoja)}</div></div>`;
+            } else {
+                kpis.innerHTML =
+                    `<div class="kpi green span-2"><div class="kpi-label">💰 Bruto do Fechamento</div><div class="kpi-value">${brl(bruto)}</div></div>` +
+                    `<div class="kpi purple"><div class="kpi-label">📱 PIX Daniel</div><div class="kpi-value">${brl(dan + cDan)}</div></div>` +
+                    `<div class="kpi amber"><div class="kpi-label">Taxa Loja</div><div class="kpi-value">${brl(lj)}</div></div>` +
+                    `<div class="kpi amber"><div class="kpi-label">Léo (Lucro)</div><div class="kpi-value">${brl(leo)}</div></div>` +
+                    `<div class="kpi green"><div class="kpi-label">Daniel (Lucro)</div><div class="kpi-value">${brl(dan)}</div></div>` +
+                    `<div class="kpi"><div class="kpi-label">Japão (Comissão)</div><div class="kpi-value">${brl(lc)}</div></div>` +
+                    `<div class="kpi cyan"><div class="kpi-label">🧰 Insumos Loja</div><div class="kpi-value">${brl(cLoja)}</div></div>`;
+            }
+
+            document.getElementById('confLista').innerHTML = vendas.map(v =>
+                `<div class="venda-item"><div class="venda-top"><div>${v.os ? `<span class="tag-os">OS ${v.os}</span>` : ''}<b>${v.desc}</b></div></div><div class="venda-meta">V: <b>${brl(v.valorLiquidoRecebido ?? v.venda)}</b> | ${v.vendedor || 'LEO'} | ${v.status || 'Pago'}</div></div>`
+            ).join('');
+
+            document.getElementById('modalConferencia').classList.add('open');
+        }
+
+        function fecharModalConferencia() {
+            document.getElementById('modalConferencia').classList.remove('open');
+        }
+
+        function popularAnosGrafico() {
+            const anos = new Set([new Date().getFullYear()]);
+            hGeral.forEach(v => {
+                const iso = v.dataFechamento || v.dataISO || '';
+                const y = parseInt(iso.slice(0, 4), 10);
+                if (y >= 2020 && y <= 2100) anos.add(y);
+            });
+            const ordenados = Array.from(anos).sort((a, b) => b - a);
+            const sel = document.getElementById('anoAnalise');
+            if (!sel) return;
+            sel.innerHTML = ordenados.map(a => `<option value="${a}" ${a === anoSelecionadoGrafico ? 'selected' : ''}>${a}</option>`).join('');
+        }
+
+        function mudarAnoAnalise() {
+            anoSelecionadoGrafico = parseInt(document.getElementById('anoAnalise').value, 10) || new Date().getFullYear();
+            const mesAtualPart = (mesSelecionadoRelatorio || getHojeISO().slice(0, 7)).slice(5, 7);
+            mesSelecionadoRelatorio = `${anoSelecionadoGrafico}-${mesAtualPart}`;
+            document.getElementById('mesRelatorio').value = mesSelecionadoRelatorio;
+            renderAnalise();
+        }
+
+        function selecionarMesRelatorio(mesISO) {
+            mesSelecionadoRelatorio = mesISO;
+            document.getElementById('mesRelatorio').value = mesISO;
+            const y = parseInt(mesISO.slice(0, 4), 10);
+            if (y && y !== anoSelecionadoGrafico) {
+                anoSelecionadoGrafico = y;
+                popularAnosGrafico();
+            }
+            renderAnalise();
+        }
+
+        function aoMudarMesRelatorio() {
+            const val = document.getElementById('mesRelatorio').value;
+            if (!val) return;
+            selecionarMesRelatorio(val);
+        }
+
+        function setAtalhoMes(offset) {
+            selecionarMesRelatorio(getMesOffsetISO(offset));
+        }
+
+        function renderAnalise() {
+            const meses = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+            const ano = anoSelecionadoGrafico || new Date().getFullYear();
+            if (!mesSelecionadoRelatorio) {
+                mesSelecionadoRelatorio = getHojeISO().slice(0, 7);
+                document.getElementById('mesRelatorio').value = mesSelecionadoRelatorio;
+            }
+
+            const totais = meses.map((nome, idx) => {
+                const pref = `${ano}-${String(idx + 1).padStart(2, '0')}`;
+                const val = hGeral.filter(v => (v.dataFechamento || v.dataISO || '').startsWith(pref)).reduce((s, v) => s + (parseFloat(v.valorLiquidoRecebido ?? v.venda) || 0), 0);
+                return { nome, pref, val };
+            });
+
+            const max = Math.max(1, ...totais.map(x => x.val));
+            const maxM = totais.reduce((a, b) => b.val > a.val ? b : a);
+            const minM = totais.reduce((a, b) => b.val < a.val ? b : a);
+            document.getElementById('mesForteNome').innerText = maxM.nome;
+            document.getElementById('mesForteVal').innerText = brl(maxM.val);
+            document.getElementById('mesFracoNome').innerText = minM.nome;
+            document.getElementById('mesFracoVal').innerText = brl(minM.val);
+
+            document.getElementById('chartMensal').innerHTML = totais.map(m => {
+                const h = Math.max(8, Math.round((m.val / max) * 100));
+                const cls = m.nome === maxM.nome ? 'max' : (m.nome === minM.nome ? 'min' : '');
+                const selCls = m.pref === mesSelecionadoRelatorio ? ' selected' : '';
+                return `<div class="bar-col${selCls}" onclick="selecionarMesRelatorio('${m.pref}')"><div class="bar ${cls}" style="height:${h}%"></div><div class="bar-lbl">${m.nome[0]}</div></div>`;
+            }).join('');
+
+            const mesAtualISO = getMesOffsetISO(0);
+            const mesPassadoISO = getMesOffsetISO(-1);
+            document.getElementById('btnMesAtual').classList.toggle('active', mesSelecionadoRelatorio === mesAtualISO);
+            document.getElementById('btnMesPassado').classList.toggle('active', mesSelecionadoRelatorio === mesPassadoISO);
+
+            const rMes = calcularResumoDoMes(mesSelecionadoRelatorio);
+            const resumoEl = document.getElementById('resumoMesRelatorio');
+            const equipeEl = document.getElementById('listaEquipeMaster');
+
+            if (isLucas) {
+                resumoEl.innerHTML =
+                    `<div class="mini-stat-grid">` +
+                    `<div class="mini-stat" style="grid-column:span 2; border-color:rgba(34,245,140,0.4);"><small>Minha Comissão no Mês</small><b style="color:var(--green); font-size:1.15rem;">${brl(rMes.lc)}</b></div>` +
+                    `<div class="mini-stat" style="grid-column:span 2;"><small>Lançamentos no Mês</small><b>${rMes.qtd} itens</b></div>` +
+                    `</div>`;
+                equipeEl.innerHTML = '';
+            } else if (isDaniel) {
+                resumoEl.innerHTML =
+                    `<div class="mini-stat-grid">` +
+                    `<div class="mini-stat"><small>Faturamento Bruto</small><b style="color:var(--cyan);">${brl(rMes.bruto)}</b></div>` +
+                    `<div class="mini-stat"><small>Meu Lucro (Daniel)</small><b style="color:var(--green);">${brl(rMes.dan)}</b></div>` +
+                    `<div class="mini-stat"><small>Taxa Loja</small><b style="color:var(--amber);">${brl(rMes.lj)}</b></div>` +
+                    `<div class="mini-stat"><small>Insumos Loja</small><b style="color:var(--cyan);">${brl(rMes.cLoja)}</b></div>` +
+                    `</div>`;
+                equipeEl.innerHTML = '';
+            } else {
+                resumoEl.innerHTML =
+                    `<div class="mini-stat-grid">` +
+                    `<div class="mini-stat"><small>Faturamento Bruto</small><b style="color:var(--green);">${brl(rMes.bruto)}</b></div>` +
+                    `<div class="mini-stat"><small>Lançamentos</small><b>${rMes.qtd} itens</b></div>` +
+                    `<div class="mini-stat"><small>Taxa Loja</small><b style="color:var(--amber);">${brl(rMes.lj)}</b></div>` +
+                    `<div class="mini-stat"><small>Insumos Loja</small><b style="color:var(--cyan);">${brl(rMes.cLoja)}</b></div>` +
+                    `</div>`;
+
+                const equipe = [
+                    { nome: 'Léo (Lucro)', val: rMes.leo, cor: 'var(--cyan)' },
+                    { nome: 'Daniel (Lucro)', val: rMes.dan, cor: 'var(--green)' },
+                    { nome: 'Japão (Comissão)', val: rMes.lc, cor: 'var(--purple)' }
+                ];
+                const top = Math.max(1, ...equipe.map(e => e.val));
+                equipeEl.innerHTML = equipe.map(e =>
+                    `<div style="margin-bottom:8px;"><div style="display:flex;justify-content:space-between;font-size:0.78rem;"><span>${e.nome}</span><b>${brl(e.val)}</b></div><div class="team-bar-bg"><div class="team-bar-fill" style="width:${Math.round(e.val/top*100)}%;background:${e.cor};"></div></div></div>`
+                ).join('');
+            }
+        }
+
+        function renderHistorico() {
+            const termo = (document.getElementById('buscaHist').value || '').toLowerCase();
+            const dIni = document.getElementById('dataInicioFiltro').value;
+            const dFim = document.getElementById('dataFimFiltro').value;
+            const list = hGeral.filter(i => {
+                const iso = i.dataFechamento || i.dataISO || '';
+                return (!dIni || iso >= dIni) && (!dFim || iso <= dFim) &&
+                    ((i.desc || '').toLowerCase().includes(termo) || String(i.os || '').includes(termo));
+            });
+            document.getElementById('listaHist').innerHTML = list.slice(0, 40).map(i =>
+                `<div class="venda-item"><div class="venda-top"><div><small>${i.dataFormatada || ''}</small><br><b>${i.desc}</b></div><button class="icon-btn" onclick="apagarDoc('relatorio','${i.id}')">🗑️</button></div><div class="venda-meta">${brl(i.valorLiquidoRecebido ?? i.venda)} • ${i.vendedor || 'LEO'}</div></div>`
+            ).join('');
+        }
+
+        function reabrirDiaCompleto() {
+            const dIni = document.getElementById('dataInicioFiltro').value;
+            if (!dIni) return mostrarToast('Escolha uma data inicial!');
+            const vendas = hGeral.filter(i => (i.dataFechamento || i.dataISO || '') === dIni);
+            if (!vendas.length) return mostrarToast('Nada encontrado nesse dia.');
+            if (!confirm(`⚠️ REABRIR DEFINITIVO?\n\nIsso vai mover ${vendas.length} vendas de ${dIni} de volta para o Caixa Aberto.`)) return;
+            vendas.forEach(v => {
+                const { id, ...rest } = v;
+                db.collection('caixa').add(rest).then(() => db.collection('relatorio').doc(id).delete());
+            });
+            mudarAba(1);
+            mostrarToast('Dia reaberto no Caixa!');
+        }
+
+        function toggleCatEstoque(catKey) {
+            estCatAbertas[catKey] = !estCatAbertas[catKey];
+            renderEstoque();
+        }
+
+        function renderEstoque() {
+            const termo = (document.getElementById('buscaEstoque')?.value || '').toLowerCase().trim();
+            const grupos = [
+                { key: 'Serviço', titulo: '🔧 Uso em Serviço', cls: 'cat-Servico' },
+                { key: 'Produto', titulo: '📦 Venda Direta', cls: 'cat-Produto' },
+                { key: 'Leo3D', titulo: '🎨 Produtos 3D (Léo)', cls: 'cat-Leo3D' }
+            ];
+
+            document.getElementById('listaEstoque').innerHTML = grupos.map(g => {
+                const itens = pEstoque.filter(p => {
+                    const cat = p.categoria || 'Serviço';
+                    const bateCat = cat === g.key;
+                    const bateBusca = !termo || (p.nome || '').toLowerCase().includes(termo);
+                    return bateCat && bateBusca;
+                });
+
+                const aberta = termo ? itens.length > 0 : !!estCatAbertas[g.key];
+                const seta = aberta ? '▾' : '▸';
+
+                const corpoHtml = aberta ? (
+                    `<div class="est-cat-body">` +
+                    (itens.length ? itens.map(p =>
+                        `<div class="est-item-row">` +
+                            `<div style="min-width:0;">` +
+                                `<b style="display:block; font-size:0.86rem;">${p.nome}</b>` +
+                                `<small style="color:var(--muted);">C: ${brl(p.custo)} | V: ${brl(p.vendaSugerida)} | ${p.donoCusto || 'Loja'}</small>` +
+                                `<div style="display:flex; align-items:center; gap:8px; margin-top:6px;">` +
+                                    `<button class="qty-btn" onclick="alterarQtdEstoque('${p.id}', -1)">−</button>` +
+                                    `<b style="font-size:0.86rem; min-width:24px; text-align:center; color:${(p.qtd || 0) <= 0 ? 'var(--coral)' : 'var(--green)'};">${p.qtd || 0}</b>` +
+                                    `<button class="qty-btn" onclick="alterarQtdEstoque('${p.id}', 1)">+</button>` +
+                                `</div>` +
+                            `</div>` +
+                            `<div style="white-space:nowrap;">` +
+                                `<button class="icon-btn" onclick="editarEstoque('${p.id}')">✏️</button>` +
+                                `<button class="icon-btn" onclick="apagarDoc('estoque','${p.id}')">🗑️</button>` +
+                            `</div>` +
+                        `</div>`
+                    ).join('') : `<div style="font-size:0.76rem; color:var(--muted); padding:8px 4px;">Nenhum item nesta categoria.</div>`) +
+                    `</div>`
+                ) : '';
+
+                return `<div class="est-cat-group ${g.cls}">` +
+                    `<button class="est-cat-header" onclick="toggleCatEstoque('${g.key}')">` +
+                        `<span>${g.titulo}</span>` +
+                        `<span><span class="est-cat-badge">${itens.length}</span>${seta}</span>` +
+                    `</button>` +
+                    corpoHtml +
+                `</div>`;
+            }).join('');
+        }
+
+        function alterarQtdEstoque(id, delta) {
+            const p = pEstoque.find(x => x.id === id);
+            if (!p) return;
+            const novaQtd = Math.max(0, (parseInt(p.qtd, 10) || 0) + delta);
+            db.collection('estoque').doc(id).update({ qtd: novaQtd });
+        }
+
+        function editarEstoque(id) {
+            const p = pEstoque.find(x => x.id === id);
+            if (!p) return;
+            document.getElementById('editPecaId').value = p.id;
+            document.getElementById('nProd').value = p.nome || '';
+            document.getElementById('cProd').value = p.custo ?? 0;
+            document.getElementById('catDonoCustEstoque').value = p.donoCusto || 'Loja';
+            document.getElementById('vSug').value = p.vendaSugerida ?? 0;
+            document.getElementById('qProd').value = p.qtd ?? 0;
+            document.getElementById('catProd').value = p.categoria || 'Serviço';
+            document.getElementById('tituloFormEstoque').innerText = '✏️ Editando Peça';
+            document.getElementById('btnSalvarEstoque').innerText = 'Atualizar Peça';
+            document.getElementById('btnCancelarEstoque').style.display = 'block';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function cancelarEdicaoEstoque() {
+            document.getElementById('editPecaId').value = '';
+            document.getElementById('nProd').value = '';
+            document.getElementById('cProd').value = '';
+            document.getElementById('vSug').value = '';
+            document.getElementById('qProd').value = '1';
+            document.getElementById('catDonoCustEstoque').value = 'Loja';
+            document.getElementById('catProd').value = 'Serviço';
+            document.getElementById('tituloFormEstoque').innerText = '➕ Estoque';
+            document.getElementById('btnSalvarEstoque').innerText = 'Salvar Peça';
+            document.getElementById('btnCancelarEstoque').style.display = 'none';
+        }
+
+        function salvarEstoque() {
+            const nome = document.getElementById('nProd').value.trim();
+            if (!nome) return mostrarToast('Digite o nome da peça!');
+            const payload = {
+                nome,
+                custo: parseFloat(document.getElementById('cProd').value) || 0,
+                donoCusto: document.getElementById('catDonoCustEstoque').value,
+                vendaSugerida: parseFloat(document.getElementById('vSug').value) || 0,
+                qtd: parseInt(document.getElementById('qProd').value, 10) || 0,
+                categoria: document.getElementById('catProd').value
+            };
+            const editId = document.getElementById('editPecaId').value;
+            if (editId) {
+                db.collection('estoque').doc(editId).update(payload).then(() => {
+                    cancelarEdicaoEstoque();
+                    mostrarToast('Peça atualizada!');
+                });
+            } else {
+                db.collection('estoque').add(payload).then(() => {
+                    cancelarEdicaoEstoque();
+                    mostrarToast('Peça salva!');
+                });
+            }
+        }
+
+        function renderDividas() {
+            document.getElementById('listaDividas').innerHTML = dividasLista.map(d =>
+                `<div class="card" style="padding:10px;margin-top:8px;"><b>${d.nome}</b><br><small style="color:var(--muted);">Saldo: ${brl(d.saldoRestante)} • ${d.pct}% • ${d.ativa ? 'ATIVA' : 'PAUSADA'}</small></div>`
+            ).join('');
+        }
+        function cadastrarDivida() {
+            const total = parseFloat(document.getElementById('dividaTotal').value) || 0;
+            db.collection('dividas').add({
+                nome: document.getElementById('dividaNome').value.trim(),
+                totalOriginal: total, saldoRestante: total,
+                pct: parseFloat(document.getElementById('dividaPct').value) || 0,
+                ativa: false
+            }).then(() => mostrarToast('Dívida cadastrada!'));
+        }
+
+        function salvarConfig() {
+            const obj = {
+                lojaServ: parseFloat(document.getElementById('cfgLojaServ').value) || 0,
+                lucasServ: parseFloat(document.getElementById('cfgLucasServ').value) || 30,
+                lucasProd: parseFloat(document.getElementById('cfgLucasProd').value) || 5,
+                sociosServLeo: parseFloat(document.getElementById('cfgSociosServLeo').value) || 60,
+                sociosProdLeo: parseFloat(document.getElementById('cfgSociosProdLeo').value) || 50,
+                feriadosExtra: document.getElementById('cfgFeriadosExtra').value.trim()
+            };
+            for (let f = 1; f <= 12; f++) obj['tx' + f] = parseFloat(document.getElementById('tx' + f).value) || 0;
+            db.collection('config').doc('geral').set(obj, { merge: true }).then(() => mostrarToast('Configurações salvas!'));
+        }
+
+        function apagarDoc(col, id) {
+            if (confirm('Apagar registro?')) db.collection(col).doc(id).delete();
+        }
+    </script>
+</body>
+</html>
