@@ -67,7 +67,23 @@
         .gauge-center { position: relative; z-index: 2; text-align: center; line-height: 1.05; }
         .gauge-pct { font-size: 1rem; font-weight: 900; color: var(--amber); text-shadow: 0 0 10px rgba(255,150,0,0.65); }
         .gauge-sub { font-size: 0.56rem; font-weight: 800; color: var(--muted); letter-spacing: 0.5px; }
+        .val-main-row { display: flex; align-items: center; gap: 10px; }
         .val-main { font-size: 1.48rem; font-weight: 900; color: var(--text); line-height: 1.1; }
+        .btn-eye {
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.14);
+            color: var(--muted);
+            border-radius: 999px;
+            width: 30px;
+            height: 30px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 0.9rem;
+            flex-shrink: 0;
+        }
+        .btn-eye:active { transform: scale(0.94); }
         .pill-hoje { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 5px 10px; border-radius: 10px; background: rgba(34,245,140,0.12); border: 1px solid rgba(34,245,140,0.4); font-size: 0.76rem; font-weight: 800; color: var(--green); }
         .meta-linha { font-size: 0.69rem; color: var(--muted); margin-top: 5px; }
         .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 12px; }
@@ -225,7 +241,10 @@
                             <div class="gauge-center"><div class="gauge-pct" id="gaugePct">0%</div><div class="gauge-sub">META</div></div>
                         </div>
                         <div>
-                            <div class="val-main" id="salarioMesVal">R$ 0,00</div>
+                            <div class="val-main-row">
+                                <div class="val-main" id="salarioMesVal">R$ 0,00</div>
+                                <button class="btn-eye" id="btnToggleSalario" onclick="toggleSalarioMes()" title="Mostrar / ocultar salário do mês">👁️</button>
+                            </div>
                             <div class="pill-hoje"><span>Hoje:</span><span id="valorHojeVal">R$ 0,00</span></div>
                             <div class="meta-linha" id="metaInfoTxt">Meta diária: R$ 600,00</div>
                         </div>
@@ -435,6 +454,13 @@
         let mesSelecionadoRelatorio = "";
         let anoSelecionadoGrafico = new Date().getFullYear();
         let estCatAbertas = { 'Serviço': false, 'Produto': false, 'Leo3D': false };
+        let salarioOculto = localStorage.getItem('gameinfo_ocultar_salario') === '1';
+
+        function toggleSalarioMes() {
+            salarioOculto = !salarioOculto;
+            localStorage.setItem('gameinfo_ocultar_salario', salarioOculto ? '1' : '0');
+            renderTudo();
+        }
 
         const FERIADOS_FIXOS_BR_RJ_CF = new Set(["01-01", "04-21", "04-23", "05-01", "09-07", "10-12", "11-02", "11-15", "11-20", "12-25"]);
         function numCfg(val, def) { const n = parseFloat(val); return isNaN(n) ? def : n; }
@@ -673,7 +699,8 @@
             const mesUsuario = isLucas ? m.mesLc : (isDaniel ? m.mesDan : m.mesPixLeo);
             const pct = Math.min(200, Math.round((hojeUsuario / minhaMeta) * 100));
             document.getElementById('gaugePct').innerText = pct + '%';
-            document.getElementById('salarioMesVal').innerText = brl(mesUsuario);
+            document.getElementById('salarioMesVal').innerText = salarioOculto ? 'R$ •••••' : brl(mesUsuario);
+            document.getElementById('btnToggleSalario').innerText = salarioOculto ? '🙈' : '👁️';
             document.getElementById('valorHojeVal').innerText = brl(hojeUsuario);
             document.getElementById('metaInfoTxt').innerText = `Meta diária: ${brl(hojeUsuario)} / ${brl(minhaMeta)}`;
             desenharDeloreanGauge(pct);
