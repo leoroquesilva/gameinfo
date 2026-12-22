@@ -57,7 +57,6 @@
             text-align: center;
         }
 
-        /* Indicador Pull-to-Refresh */
         #ptrIndicator {
             position: fixed;
             top: -48px;
@@ -290,6 +289,20 @@
             background: rgba(255,204,0,0.12); color: var(--amber);
             cursor: pointer;
         }
+        .pill-btn {
+            border: 1px solid rgba(0,229,255,0.35);
+            background: rgba(0,229,255,0.1);
+            color: var(--cyan);
+            font-size: 0.72rem;
+            font-weight: 800;
+            padding: 6px 10px;
+            border-radius: 999px;
+            cursor: pointer;
+        }
+        .pill-btn.active {
+            background: var(--cyan);
+            color: #051118;
+        }
 
         .fab {
             position: fixed; right: 16px; bottom: 92px;
@@ -355,13 +368,36 @@
             display: grid; grid-template-columns: repeat(12, 1fr); gap: 5px;
             align-items: end; height: 145px; padding: 10px 3px 0;
         }
-        .bar-col { display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; gap: 4px; }
-        .bar { width: 100%; border-radius: 6px 6px 3px 3px; background: linear-gradient(180deg, var(--cyan), rgba(0,229,255,0.28)); min-height: 8px; }
+        .bar-col {
+            display: flex; flex-direction: column; align-items: center;
+            height: 100%; justify-content: flex-end; gap: 4px; cursor: pointer;
+        }
+        .bar {
+            width: 100%; border-radius: 6px 6px 3px 3px;
+            background: linear-gradient(180deg, var(--cyan), rgba(0,229,255,0.28));
+            min-height: 8px; transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
         .bar.max { background: linear-gradient(180deg, var(--green), rgba(34,245,140,0.35)); }
         .bar.min { background: linear-gradient(180deg, var(--coral), rgba(255,92,108,0.35)); }
+        .bar-col.selected .bar {
+            outline: 2px solid var(--amber);
+            box-shadow: 0 0 12px rgba(255,204,0,0.55);
+        }
+        .bar-col.selected .bar-lbl { color: var(--amber); font-weight: 900; }
         .bar-lbl { font-size: 0.6rem; color: var(--muted); font-weight: 700; }
         .team-bar-bg { height: 7px; background: rgba(255,255,255,0.08); border-radius: 999px; overflow: hidden; margin-top: 4px; }
         .team-bar-fill { height: 100%; border-radius: 999px; }
+        .mini-stat-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 12px;
+        }
+        .mini-stat {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 8px 10px;
+        }
+        .mini-stat small { display: block; font-size: 0.62rem; color: var(--muted); font-weight: 800; text-transform: uppercase; }
+        .mini-stat b { display: block; font-size: 0.96rem; margin-top: 2px; }
     </style>
 </head>
 <body>
@@ -461,14 +497,32 @@
                         <div class="kpi-sub" id="mesFracoVal">R$ 0,00</div>
                     </div>
                 </div>
+
                 <div class="card">
-                    <div class="kpi-label">Faturamento Mensal (Ano Atual)</div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                        <div>
+                            <div class="kpi-label" style="padding-right:0;">Faturamento Mensal</div>
+                            <div style="font-size:0.64rem; color:var(--muted);">Toque em um mês para ver o relatório</div>
+                        </div>
+                        <select id="anoAnalise" onchange="mudarAnoAnalise()" style="width:auto; padding:5px 9px; font-size:0.78rem; font-weight:800;"></select>
+                    </div>
                     <div class="chart-wrap" id="chartMensal"></div>
                 </div>
-                <div class="card" id="cardEquipeMaster" style="border-color:rgba(180,108,255,0.45);">
-                    <div class="kpi-label" style="color:var(--purple); margin-bottom:8px;">👥 Visão Geral da Equipe (Master)</div>
+
+                <!-- RELATÓRIO MENSAL (MÊS ATUAL, MÊS PASSADO OU QUALQUER MÊS) -->
+                <div class="card" style="border-color:rgba(180,108,255,0.45);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+                        <div class="kpi-label" style="color:var(--purple); padding-right:0;">📅 Relatório Mensal</div>
+                        <div style="display:flex; gap:6px;">
+                            <button class="pill-btn" id="btnMesAtual" onclick="setAtalhoMes(0)">Atual</button>
+                            <button class="pill-btn" id="btnMesPassado" onclick="setAtalhoMes(-1)">Passado</button>
+                        </div>
+                    </div>
+                    <input type="month" id="mesRelatorio" onchange="aoMudarMesRelatorio()" style="margin-bottom:8px;">
+                    <div id="resumoMesRelatorio"></div>
                     <div id="listaEquipeMaster"></div>
                 </div>
+
                 <div class="card">
                     <div class="row-2">
                         <input type="date" id="dataInicioFiltro" onchange="renderHistorico()">
@@ -678,7 +732,7 @@
         </div>
     </div>
 
-    <!-- MODAL CONFERÊNCIA PROVISÓRIA (SOMENTE LEITURA) -->
+    <!-- MODAL CONFERÊNCIA PROVISÓRIA -->
     <div id="modalConferencia" class="modal-backdrop">
         <div class="sheet">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
@@ -719,6 +773,8 @@
         let ultimoCaiuSnapshot = null, toastTimer = null;
         let mapaValoresAbatidosCaixa = {};
         let kpiPressTimer = null, kpiLongPressed = false;
+        let mesSelecionadoRelatorio = "";
+        let anoSelecionadoGrafico = new Date().getFullYear();
 
         const FERIADOS_FIXOS_BR_RJ_CF = new Set([
             "01-01", "04-21", "04-23", "05-01", "09-07", "10-12", "11-02", "11-15", "11-20", "12-25"
@@ -729,7 +785,6 @@
             setTimeout(() => location.reload(), 200);
         }
 
-        // Pull-to-refresh (puxar para baixo no topo da tela)
         (function iniciarPullToRefresh() {
             let startY = 0, pulling = false, ready = false;
             const ind = document.getElementById('ptrIndicator');
@@ -780,6 +835,12 @@
             const m = String(d.getMonth() + 1).padStart(2, '0');
             const day = String(d.getDate()).padStart(2, '0');
             return `${y}-${m}-${day}`;
+        }
+
+        function getMesOffsetISO(offsetMeses) {
+            const d = new Date();
+            const alvo = new Date(d.getFullYear(), d.getMonth() + offsetMeses, 1);
+            return `${alvo.getFullYear()}-${String(alvo.getMonth() + 1).padStart(2, '0')}`;
         }
 
         function getPagosHojeKey() {
@@ -868,14 +929,16 @@
                 document.getElementById('screenApp').classList.add('active');
                 document.getElementById('mData').value = getHojeISO();
 
+                mesSelecionadoRelatorio = getHojeISO().slice(0, 7);
+                anoSelecionadoGrafico = new Date().getFullYear();
+                document.getElementById('mesRelatorio').value = mesSelecionadoRelatorio;
+
                 if (isLucas) {
                     document.getElementById('btnArquivar').style.display = 'none';
                     document.getElementById('nav4').style.display = 'none';
                     document.getElementById('nav5').style.display = 'none';
-                    document.getElementById('cardEquipeMaster').style.display = 'none';
                 } else if (isDaniel) {
                     document.getElementById('nav5').style.display = 'none';
-                    document.getElementById('cardEquipeMaster').style.display = 'none';
                 }
                 iniciarListeners();
             } else {
@@ -937,6 +1000,7 @@
                     const data = d.data();
                     if (!isLucas || data.vendedor === 'LUCAS') hGeral.push({ ...data, id: d.id });
                 });
+                popularAnosGrafico();
                 renderHistorico();
                 renderAnalise();
                 renderTudo();
@@ -1078,6 +1142,47 @@
             const pDan = posLucas - pLeo;
 
             return { vPix, vCard, totLiq, ratioPix, cDan, cLoja, totC, lj: txLoja, lc: comLucas, leo: pLeo, dan: pDan };
+        }
+
+        function calcularResumoDoMes(mesPrefix) {
+            const pctServLeo = parseFloat(configGlobal.sociosServLeo ?? 60) || 60;
+            const pctProdLeo = parseFloat(configGlobal.sociosProdLeo ?? 50) || 50;
+            const taxaLojaServ = parseFloat(configGlobal.lojaServ ?? 0) || 0;
+            const taxaLojaProd = parseFloat(configGlobal.lojaProd ?? 0) || 0;
+            const comLucasServ = parseFloat(configGlobal.lucasServ ?? 30) || 30;
+            const comLucasProd = parseFloat(configGlobal.lucasProd ?? 5) || 5;
+
+            const mesAtual = getHojeISO().slice(0, 7);
+            const idsCaixa = new Set(cAtual.map(v => v.id));
+
+            let bruto = 0, leo = 0, dan = 0, lc = 0, lj = 0, cLoja = 0, qtd = 0;
+
+            hGeral.forEach(v => {
+                if (idsCaixa.has(v.id)) return;
+                const iso = v.dataFechamento || v.dataISO || '';
+                if (!iso.startsWith(mesPrefix)) return;
+                const r = calcularPartilhaVenda(v, pctServLeo, pctProdLeo, taxaLojaServ, taxaLojaProd, comLucasServ, comLucasProd);
+                bruto += r.totLiq;
+                leo += r.leo;
+                dan += r.dan;
+                lc += r.lc;
+                lj += r.lj;
+                cLoja += r.cLoja;
+                qtd++;
+            });
+
+            if (mesPrefix === mesAtual) {
+                const m = calcularMetricas();
+                bruto += m.brutoPix;
+                leo += m.leoPix;
+                dan += m.danPix;
+                lc += m.lcPix;
+                lj += m.ljPix;
+                cLoja += m.custoLoja;
+                qtd += cAtual.filter(v => (v.status || 'Pago') === 'Pago' || (v.status || '').startsWith('Misto_')).length;
+            }
+
+            return { bruto, leo, dan, lc, lj, cLoja, qtd };
         }
 
         function calcularMetricas() {
@@ -1268,6 +1373,7 @@
                 document.getElementById('tab' + i).classList.toggle('active', i === n);
                 document.getElementById('nav' + i).classList.toggle('active', i === n);
             }
+            if (n === 2) renderAnalise();
         }
 
         function abrirModalLancamento(id = null) {
@@ -1491,14 +1597,62 @@
             document.getElementById('modalConferencia').classList.remove('open');
         }
 
+        function popularAnosGrafico() {
+            const anos = new Set([new Date().getFullYear()]);
+            hGeral.forEach(v => {
+                const iso = v.dataFechamento || v.dataISO || '';
+                const y = parseInt(iso.slice(0, 4), 10);
+                if (y >= 2020 && y <= 2100) anos.add(y);
+            });
+            const ordenados = Array.from(anos).sort((a, b) => b - a);
+            const sel = document.getElementById('anoAnalise');
+            if (!sel) return;
+            sel.innerHTML = ordenados.map(a => `<option value="${a}" ${a === anoSelecionadoGrafico ? 'selected' : ''}>${a}</option>`).join('');
+        }
+
+        function mudarAnoAnalise() {
+            anoSelecionadoGrafico = parseInt(document.getElementById('anoAnalise').value, 10) || new Date().getFullYear();
+            const mesAtualPart = (mesSelecionadoRelatorio || getHojeISO().slice(0, 7)).slice(5, 7);
+            mesSelecionadoRelatorio = `${anoSelecionadoGrafico}-${mesAtualPart}`;
+            document.getElementById('mesRelatorio').value = mesSelecionadoRelatorio;
+            renderAnalise();
+        }
+
+        function selecionarMesRelatorio(mesISO) {
+            mesSelecionadoRelatorio = mesISO;
+            document.getElementById('mesRelatorio').value = mesISO;
+            const y = parseInt(mesISO.slice(0, 4), 10);
+            if (y && y !== anoSelecionadoGrafico) {
+                anoSelecionadoGrafico = y;
+                popularAnosGrafico();
+            }
+            renderAnalise();
+        }
+
+        function aoMudarMesRelatorio() {
+            const val = document.getElementById('mesRelatorio').value;
+            if (!val) return;
+            selecionarMesRelatorio(val);
+        }
+
+        function setAtalhoMes(offset) {
+            selecionarMesRelatorio(getMesOffsetISO(offset));
+        }
+
         function renderAnalise() {
             const meses = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
-            const ano = new Date().getFullYear();
+            const ano = anoSelecionadoGrafico || new Date().getFullYear();
+            if (!mesSelecionadoRelatorio) {
+                mesSelecionadoRelatorio = getHojeISO().slice(0, 7);
+                document.getElementById('mesRelatorio').value = mesSelecionadoRelatorio;
+            }
+
             const totais = meses.map((nome, idx) => {
                 const pref = `${ano}-${String(idx + 1).padStart(2, '0')}`;
                 const val = hGeral.filter(v => (v.dataFechamento || v.dataISO || '').startsWith(pref)).reduce((s, v) => s + (parseFloat(v.valorLiquidoRecebido ?? v.venda) || 0), 0);
-                return { nome, val };
+                return { nome, pref, val };
             });
+
             const max = Math.max(1, ...totais.map(x => x.val));
             const maxM = totais.reduce((a, b) => b.val > a.val ? b : a);
             const minM = totais.reduce((a, b) => b.val < a.val ? b : a);
@@ -1506,21 +1660,55 @@
             document.getElementById('mesForteVal').innerText = brl(maxM.val);
             document.getElementById('mesFracoNome').innerText = minM.nome;
             document.getElementById('mesFracoVal').innerText = brl(minM.val);
+
             document.getElementById('chartMensal').innerHTML = totais.map(m => {
                 const h = Math.max(8, Math.round((m.val / max) * 100));
                 const cls = m.nome === maxM.nome ? 'max' : (m.nome === minM.nome ? 'min' : '');
-                return `<div class="bar-col"><div class="bar ${cls}" style="height:${h}%"></div><div class="bar-lbl">${m.nome[0]}</div></div>`;
+                const selCls = m.pref === mesSelecionadoRelatorio ? ' selected' : '';
+                return `<div class="bar-col${selCls}" onclick="selecionarMesRelatorio('${m.pref}')"><div class="bar ${cls}" style="height:${h}%"></div><div class="bar-lbl">${m.nome[0]}</div></div>`;
             }).join('');
 
-            if (!isLucas && !isDaniel) {
-                const m = calcularMetricas();
+            const mesAtualISO = getMesOffsetISO(0);
+            const mesPassadoISO = getMesOffsetISO(-1);
+            document.getElementById('btnMesAtual').classList.toggle('active', mesSelecionadoRelatorio === mesAtualISO);
+            document.getElementById('btnMesPassado').classList.toggle('active', mesSelecionadoRelatorio === mesPassadoISO);
+
+            const rMes = calcularResumoDoMes(mesSelecionadoRelatorio);
+            const resumoEl = document.getElementById('resumoMesRelatorio');
+            const equipeEl = document.getElementById('listaEquipeMaster');
+
+            if (isLucas) {
+                resumoEl.innerHTML =
+                    `<div class="mini-stat-grid">` +
+                    `<div class="mini-stat" style="grid-column:span 2; border-color:rgba(34,245,140,0.4);"><small>Minha Comissão no Mês</small><b style="color:var(--green); font-size:1.15rem;">${brl(rMes.lc)}</b></div>` +
+                    `<div class="mini-stat" style="grid-column:span 2;"><small>Lançamentos no Mês</small><b>${rMes.qtd} itens</b></div>` +
+                    `</div>`;
+                equipeEl.innerHTML = '';
+            } else if (isDaniel) {
+                resumoEl.innerHTML =
+                    `<div class="mini-stat-grid">` +
+                    `<div class="mini-stat"><small>Faturamento Bruto</small><b style="color:var(--cyan);">${brl(rMes.bruto)}</b></div>` +
+                    `<div class="mini-stat"><small>Meu Lucro (Daniel)</small><b style="color:var(--green);">${brl(rMes.dan)}</b></div>` +
+                    `<div class="mini-stat"><small>Taxa Loja</small><b style="color:var(--amber);">${brl(rMes.lj)}</b></div>` +
+                    `<div class="mini-stat"><small>Insumos Loja</small><b style="color:var(--cyan);">${brl(rMes.cLoja)}</b></div>` +
+                    `</div>`;
+                equipeEl.innerHTML = '';
+            } else {
+                resumoEl.innerHTML =
+                    `<div class="mini-stat-grid">` +
+                    `<div class="mini-stat"><small>Faturamento Bruto</small><b style="color:var(--green);">${brl(rMes.bruto)}</b></div>` +
+                    `<div class="mini-stat"><small>Lançamentos</small><b>${rMes.qtd} itens</b></div>` +
+                    `<div class="mini-stat"><small>Taxa Loja</small><b style="color:var(--amber);">${brl(rMes.lj)}</b></div>` +
+                    `<div class="mini-stat"><small>Insumos Loja</small><b style="color:var(--cyan);">${brl(rMes.cLoja)}</b></div>` +
+                    `</div>`;
+
                 const equipe = [
-                    { nome: 'Léo (Mês)', val: m.mesLeo, cor: 'var(--cyan)' },
-                    { nome: 'Daniel (Mês)', val: m.mesDan, cor: 'var(--green)' },
-                    { nome: 'Japão (Mês)', val: m.mesLc, cor: 'var(--purple)' }
+                    { nome: 'Léo (Lucro)', val: rMes.leo, cor: 'var(--cyan)' },
+                    { nome: 'Daniel (Lucro)', val: rMes.dan, cor: 'var(--green)' },
+                    { nome: 'Japão (Comissão)', val: rMes.lc, cor: 'var(--purple)' }
                 ];
                 const top = Math.max(1, ...equipe.map(e => e.val));
-                document.getElementById('listaEquipeMaster').innerHTML = equipe.map(e =>
+                equipeEl.innerHTML = equipe.map(e =>
                     `<div style="margin-bottom:8px;"><div style="display:flex;justify-content:space-between;font-size:0.78rem;"><span>${e.nome}</span><b>${brl(e.val)}</b></div><div class="team-bar-bg"><div class="team-bar-fill" style="width:${Math.round(e.val/top*100)}%;background:${e.cor};"></div></div></div>`
                 ).join('');
             }
