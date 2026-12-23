@@ -462,6 +462,26 @@
             renderTudo();
         }
 
+        function isItemFavorito(p) {
+            return !!(p && (p.favorito || p.fav || p.isFavorito));
+        }
+
+        function ordenarEstoque(lista) {
+            return lista.slice().sort((a, b) => {
+                const favA = isItemFavorito(a) ? 1 : 0;
+                const favB = isItemFavorito(b) ? 1 : 0;
+                if (favB !== favA) return favB - favA;
+                return (a.nome || '').localeCompare(b.nome || '', 'pt-BR', { sensitivity: 'base' });
+            });
+        }
+
+        function toggleFavoritoEstoque(id) {
+            const p = pEstoque.find(x => x.id === id);
+            if (!p) return;
+            const novo = !isItemFavorito(p);
+            db.collection('estoque').doc(id).update({ favorito: novo, fav: novo });
+        }
+
         const FERIADOS_FIXOS_BR_RJ_CF = new Set(["01-01", "04-21", "04-23", "05-01", "09-07", "10-12", "11-02", "11-15", "11-20", "12-25"]);
         function numCfg(val, def) { const n = parseFloat(val); return isNaN(n) ? def : n; }
         function atualizarApp() { mostrarToast('🔄 Atualizando...'); setTimeout(() => location.reload(), 200); }
@@ -485,13 +505,43 @@
         function getPagosHojeKey() { return 'gameinfo_pagos_' + getHojeISO(); }
         function getPagosHoje() { try { return JSON.parse(localStorage.getItem(getPagosHojeKey()) || '{}'); } catch (e) { return {}; } }
         function toggleCardPago(key) { if (kpiLongPressed) { kpiLongPressed = false; return; } const mapa = getPagosHoje(); mapa[key] = !mapa[key]; localStorage.setItem(getPagosHojeKey(), JSON.stringify(mapa)); renderTudo(); }
-        function copiarTextoSilencioso(texto) {
-            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texto).catch(() => fallbackCopy(texto));
-            else fallbackCopy(texto);
-            if (navigator.vibrate) navigator.vibrate(35);
-            mostrarToast('📋 Copiado: ' + texto);
+
+        function fallbackCopy(texto) {
+            const ta = document.createElement('textarea');
+            ta.value = texto;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.top = '0';
+            ta.style.left = '-9999px';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            ta.setSelectionRange(0, texto.length);
+            let ok = false;
+            try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+            document.body.removeChild(ta);
+            return ok;
         }
-        function fallbackCopy(texto) { const ta = document.createElement('textarea'); ta.value = texto; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.focus(); ta.select(); try { document.execCommand('copy'); } catch (e) {} document.body.removeChild(ta); }
+
+        function copiarTextoSilencioso(texto) {
+            if (fallbackCopy(texto)) {
+                if (navigator.vibrate) navigator.vibrate(35);
+                mostrarToast('📋 Copiado: ' + texto);
+                return;
+            }
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(texto)
+                    .then(() => {
+                        if (navigator.vibrate) navigator.vibrate(35);
+                        mostrarToast('📋 Copiado: ' + texto);
+                    })
+                    .catch(() => mostrarToast('⚠️ Não foi possível copiar automaticamente'));
+            } else {
+                mostrarToast('⚠️ Não foi possível copiar automaticamente');
+            }
+        }
+
         function bindKpiInteracoes() {
             document.querySelectorAll('#gridKpis .kpi[data-key]').forEach(el => {
                 const key = el.dataset.key, val = el.dataset.copy;
@@ -772,7 +822,12 @@
         }
         function fecharModalLancamento() { document.getElementById('modalLancamento').classList.remove('open'); }
         function toggleMistoModal() { document.getElementById('mistoBox').style.display = document.getElementById('mStatus').value.startsWith('Misto_') ? 'grid' : 'none'; }
-        function popularItensModal() { const cat = document.getElementById('mCat').value, sel = document.getElementById('mSelectItem'); sel.innerHTML = `<option value="">-- Selecionar --</option><option value="AVULSO">➕ Item Avulso</option>` + pEstoque.filter(p => p.categoria === cat).map(p => `<option value="${p.id}">${p.nome}</option>`).join(''); }
+        function popularItensModal() {
+            const cat = document.getElementById('mCat').value, sel = document.getElementById('mSelectItem');
+            const itens = ordenarEstoque(pEstoque.filter(p => p.categoria === cat));
+            sel.innerHTML = `<option value="">-- Selecionar --</option><option value="AVULSO">➕ Item Avulso</option>` +
+                itens.map(p => `<option value="${p.id}">${isItemFavorito(p) ? '⭐ ' : ''}${p.nome}</option>`).join('');
+        }
         function aoSelecionarItemModal() { const val = document.getElementById('mSelectItem').value; document.getElementById('mNomeAvulso').style.display = val === 'AVULSO' ? 'block' : 'none'; const p = pEstoque.find(x => x.id === val); if (p) { document.getElementById('mCusto').value = p.custo || 0; document.getElementById('mVenda').value = p.vendaSugerida || 0; document.getElementById('mDonoCusto').value = p.donoCusto || 'Loja'; } }
         function addItemCart() {
             const val = document.getElementById('mSelectItem').value, p = pEstoque.find(x => x.id === val);
@@ -948,13 +1003,17 @@
             const termo = (document.getElementById('buscaEstoque')?.value || '').toLowerCase().trim();
             const grupos = [{ key: 'Serviço', titulo: '🔧 Uso em Serviço', cls: 'cat-Servico' }, { key: 'Produto', titulo: '📦 Venda Direta', cls: 'cat-Produto' }, { key: 'Leo3D', titulo: '🎨 Produtos 3D (Léo)', cls: 'cat-Leo3D' }];
             document.getElementById('listaEstoque').innerHTML = grupos.map(g => {
-                const itens = pEstoque.filter(p => (p.categoria || 'Serviço') === g.key && (!termo || (p.nome || '').toLowerCase().includes(termo)));
+                const itens = ordenarEstoque(
+                    pEstoque.filter(p => (p.categoria || 'Serviço') === g.key && (!termo || (p.nome || '').toLowerCase().includes(termo)))
+                );
                 const aberta = termo ? itens.length > 0 : !!estCatAbertas[g.key];
                 const corpoHtml = aberta ? `<div class="est-cat-body">${itens.length ? itens.map(p => {
+                    const fav = isItemFavorito(p);
+                    const star = fav ? '⭐' : '☆';
                     if (isLucas) {
-                        return `<div class="est-item-row"><div style="flex:1; min-width:0;"><div class="est-item-head"><b style="font-size:0.86rem;">${p.nome}</b><span style="font-size:0.78rem; font-weight:800; white-space:nowrap; color:${(p.qtd || 0) <= 0 ? 'var(--coral)' : 'var(--green)'};">Qtd: ${p.qtd || 0}</span></div><small style="color:var(--muted);">V: ${brl(p.vendaSugerida)}</small></div></div>`;
+                        return `<div class="est-item-row"><div style="flex:1; min-width:0;"><div class="est-item-head"><b style="font-size:0.86rem;">${fav ? '⭐ ' : ''}${p.nome}</b><span style="font-size:0.78rem; font-weight:800; white-space:nowrap; color:${(p.qtd || 0) <= 0 ? 'var(--coral)' : 'var(--green)'};">Qtd: ${p.qtd || 0}</span></div><small style="color:var(--muted);">V: ${brl(p.vendaSugerida)}</small></div></div>`;
                     }
-                    return `<div class="est-item-row"><div style="flex:1; min-width:0;"><b style="display:block; font-size:0.86rem;">${p.nome}</b><small style="color:var(--muted);">C: ${brl(p.custo)} | V: ${brl(p.vendaSugerida)} | ${p.donoCusto || 'Loja'}</small><div style="display:flex; align-items:center; gap:8px; margin-top:6px;"><button class="qty-btn" onclick="alterarQtdEstoque('${p.id}', -1)">−</button><b style="font-size:0.86rem; min-width:24px; text-align:center; color:${(p.qtd || 0) <= 0 ? 'var(--coral)' : 'var(--green)'};">${p.qtd || 0}</b><button class="qty-btn" onclick="alterarQtdEstoque('${p.id}', 1)">+</button></div></div><div style="white-space:nowrap;"><button class="icon-btn" onclick="editarEstoque('${p.id}')">✏️</button><button class="icon-btn" onclick="apagarDoc('estoque','${p.id}')">🗑️</button></div></div>`;
+                    return `<div class="est-item-row"><div style="flex:1; min-width:0;"><b style="display:block; font-size:0.86rem;">${fav ? '⭐ ' : ''}${p.nome}</b><small style="color:var(--muted);">C: ${brl(p.custo)} | V: ${brl(p.vendaSugerida)} | ${p.donoCusto || 'Loja'}</small><div style="display:flex; align-items:center; gap:8px; margin-top:6px;"><button class="qty-btn" onclick="alterarQtdEstoque('${p.id}', -1)">−</button><b style="font-size:0.86rem; min-width:24px; text-align:center; color:${(p.qtd || 0) <= 0 ? 'var(--coral)' : 'var(--green)'};">${p.qtd || 0}</b><button class="qty-btn" onclick="alterarQtdEstoque('${p.id}', 1)">+</button></div></div><div style="white-space:nowrap;"><button class="icon-btn" onclick="toggleFavoritoEstoque('${p.id}')" title="Favoritar">${star}</button><button class="icon-btn" onclick="editarEstoque('${p.id}')">✏️</button><button class="icon-btn" onclick="apagarDoc('estoque','${p.id}')">🗑️</button></div></div>`;
                 }).join('') : `<div style="font-size:0.76rem; color:var(--muted); padding:8px 4px;">Nenhum item nesta categoria.</div>`}</div>` : '';
                 return `<div class="est-cat-group ${g.cls}"><button class="est-cat-header" onclick="toggleCatEstoque('${g.key}')"><span>${g.titulo}</span><span><span class="est-cat-badge">${itens.length}</span>${aberta ? '▾' : '▸'}</span></button>${corpoHtml}</div>`;
             }).join('');
